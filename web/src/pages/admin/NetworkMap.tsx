@@ -7,7 +7,7 @@ import { useGet } from "../../lib/query";
 import { exactGrams, grams, label } from "../../lib/format";
 
 export default function NetworkMap() {
-  const q = useGet<any>("/api/admin/map", 20000);
+  const q = useGet<any>("/api/admin/map");
   const [filter, setFilter] = useState("all");
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} />;

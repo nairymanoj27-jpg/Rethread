@@ -1,15 +1,17 @@
+import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Button, Card, DataTable, DemoBadge, ErrorState, KeyValue, LoadingState, PageHeader, StatusBadge, Swatch, VerificationBadge } from "../../components/ui";
 import { api, uploadUrl } from "../../lib/api";
 import { PointMap } from "../../components/MapView";
 import { useAction, useGet } from "../../lib/query";
-import { dateOnly, dateTime, grams, label } from "../../lib/format";
+import { dateOnly, dateTime, grams, label, lotValue } from "../../lib/format";
 
 export default function LotDetails() {
   const { code } = useParams();
   const q = useGet<any>(`/api/lots/${code}`);
   const withdraw = useAction(() => api.post(`/api/lots/${code}/withdraw`), { success: "Lot withdrawn" });
   const upload = useAction((f: File) => api.upload(`/api/lots/${code}/photos`, f), { success: "Photo added" });
+  const removePhoto = useAction((name: string) => api.del(`/api/lots/${code}/photos/${name}`), { success: "Photo deleted" });
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} />;
   const { lot, allocations, events, can_withdraw } = q.data;
@@ -22,11 +24,11 @@ export default function LotDetails() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title="Lot details" className="lg:col-span-2">
           <KeyValue items={[
-            ["Fabric (supplier declared)", label(lot.fabric_family)], ["Colour", <Swatch colour={lot.colour} />],
-            ["Format", label(lot.format)], ["Condition", label(lot.condition)],
+            ["Fabric (supplier declared)", lotValue(lot, "fabric_family")],
+            ["Colour", lot.colour === "other" ? lotValue(lot, "colour") : <Swatch colour={lot.colour} />],
+            ["Format", lotValue(lot, "format")], ["Condition", label(lot.condition)],
             ["Declared weight", grams(lot.estimated_g)], ["Available", grams(lot.available_g)],
-            ["Reserved", grams(lot.allocated_g)], ["Pieces", lot.piece_count ?? "—"],
-            ["Smallest side", lot.min_dimension_cm ? `${lot.min_dimension_cm} cm` : "—"],
+            ["Reserved", grams(lot.allocated_g)],
             ["Locality (public)", lot.locality], ["Pickup address (private)", lot.pickup_address],
             ["Availability", lot.pickup_availability ?? "—"], ["Available until", dateOnly(lot.available_until)],
             ["Notes", lot.notes ?? "—"],
@@ -38,15 +40,19 @@ export default function LotDetails() {
         </Card>
         <Card title="Photos" subtitle="Photos do not prove fibre composition.">
           <div className="grid grid-cols-2 gap-2">
-            {lot.photo_paths.map((p: string) => <img key={p} src={uploadUrl(p)} alt="Offcut lot" className="aspect-square w-full rounded-lg object-cover" />)}
+            {lot.photo_paths.map((p: string, i: number) => (
+              <LotPhoto key={p} name={p} index={i} deleting={removePhoto.isPending && removePhoto.variables === p}
+                onDelete={() => window.confirm("Delete this photo? This cannot be undone.") && removePhoto.mutate(p)} />
+            ))}
           </div>
-          {lot.photo_paths.length < 5 && (
+          {lot.photo_paths.length === 0 && <p className="text-sm text-charcoal-500">No photos yet.</p>}
+          {lot.photo_paths.length < 5 ? (
             <label className="mt-3 block text-sm">
-              <span className="font-medium text-forest-700 underline">Add photo</span>
+              <span className="cursor-pointer font-medium text-forest-700 underline">Add photo ({lot.photo_paths.length}/5)</span>
               <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only"
-                onChange={(e) => e.target.files?.[0] && upload.mutate(e.target.files[0])} />
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload.mutate(f); }} />
             </label>
-          )}
+          ) : <p className="mt-3 text-xs text-charcoal-500">{lot.photo_paths.length}/5 photos. Delete one to add another.</p>}
         </Card>
         </div>
       </div>
@@ -70,6 +76,25 @@ export default function LotDetails() {
           { key: "reason", header: "Reason", render: (r) => r.reason ?? "—" },
         ]} />
       </Card>
+    </div>
+  );
+}
+
+/** One lot photo with a delete button. A photo whose file is missing (e.g. uploaded on another
+ * laptop) shows a placeholder instead of a broken image, and can still be deleted. */
+function LotPhoto({ name, index, deleting, onDelete }: { name: string; index: number; deleting: boolean; onDelete: () => void }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <div className="group relative">
+      {broken ? (
+        <div className="flex aspect-square w-full items-center justify-center rounded-lg bg-sand-100 p-2 text-center text-xs text-charcoal-500">Photo file not found</div>
+      ) : (
+        <img src={uploadUrl(name)} alt={`Offcut lot photo ${index + 1}`} onError={() => setBroken(true)} className="aspect-square w-full rounded-lg object-cover" />
+      )}
+      <button type="button" onClick={onDelete} disabled={deleting} aria-label={`Delete photo ${index + 1}`}
+        className="absolute right-1.5 top-1.5 rounded-full bg-white/95 px-2 py-0.5 text-xs font-medium text-red-700 shadow-sm ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-50">
+        {deleting ? "Deleting…" : "Delete"}
+      </button>
     </div>
   );
 }

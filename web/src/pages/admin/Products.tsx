@@ -1,11 +1,11 @@
 import { Link } from "react-router-dom";
 import { Button, Card, DataTable, DemoBadge, ErrorState, LoadingState, PageHeader, StatusBadge } from "../../components/ui";
 import { api } from "../../lib/api";
-import { useAction, LIVE, useGet } from "../../lib/query";
+import { useAction, useGet } from "../../lib/query";
 import { dateTime, grams, label } from "../../lib/format";
 
 export default function AdminProducts() {
-  const q = useGet<any[]>("/api/admin/products", LIVE);
+  const q = useGet<any[]>("/api/admin/products");
   const set = useAction((v: { code: string; status: string }) => api.post(`/api/admin/products/${v.code}/status`, { status: v.status }),
     { success: (r: any) => `${r.code} ${r.status}` });
   return (

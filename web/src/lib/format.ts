@@ -11,6 +11,14 @@ export function exactGrams(g?: number | null): string {
   return `${g.toLocaleString("en-IN")} g`;
 }
 
+/** A lot's fabric, colour or format, showing the seller's own words when they chose "Other". */
+export function lotValue(lot: Record<string, any>, field: "fabric_family" | "colour" | "format"): string {
+  const typed = lot[`${field === "fabric_family" ? "fabric" : field}_other`];
+  return lot[field] === "other" && typed ? typed : label(lot[field]);
+}
+
+export const MIN_LISTING_KG = 2;
+
 export function rupees(n?: number | null): string {
   if (n === null || n === undefined) return "—";
   return `₹${n.toLocaleString("en-IN")}`;

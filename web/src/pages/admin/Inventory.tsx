@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Card, DataTable, DemoBadge, ErrorState, KeyValue, LoadingState, Modal, PageHeader, Select, StatusBadge, Swatch, VerificationBadge } from "../../components/ui";
-import { LIVE, useGet } from "../../lib/query";
-import { CONDITIONS, FABRICS, dateTime, exactGrams, grams, label } from "../../lib/format";
+import { useGet } from "../../lib/query";
+import { CONDITIONS, FABRICS, dateTime, exactGrams, grams, label, lotValue } from "../../lib/format";
 
 const STATUSES = ["available", "partially_reserved", "reserved", "collected", "withdrawn", "expired", "rejected"];
 
@@ -48,7 +48,7 @@ export default function AdminInventory() {
   const [status, setStatus] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const qs = new URLSearchParams(Object.entries({ fabric, condition, status }).filter(([, v]) => v));
-  const q = useGet<any[]>(`/api/admin/lots${qs.toString() ? `?${qs}` : ""}`, LIVE);
+  const q = useGet<any[]>(`/api/admin/lots${qs.toString() ? `?${qs}` : ""}`);
   return (
     <div>
       <PageHeader title="Inventory" subtitle="All material lots. Stock levels can only change through allocation, pickup and release workflows." />
@@ -61,7 +61,7 @@ export default function AdminInventory() {
           <DataTable rows={q.data ?? []} rowKey={(l) => l.code} empty="No lots match" columns={[
             { key: "code", header: "Lot", render: (l) => <button onClick={() => setOpen(l.code)} className="font-mono text-xs font-medium text-forest-700 underline">{l.code}</button> },
             { key: "seller_name", header: "Seller", render: (l) => <div>{l.seller_name}<div className="text-xs text-charcoal-500">{label(l.seller_category)} · {l.locality}</div></div> },
-            { key: "material", header: "Material", render: (l) => <div>{label(l.fabric_family)} · {label(l.format)}<div className="text-xs text-charcoal-500"><Swatch colour={l.colour} /> · {label(l.condition)}</div></div> },
+            { key: "material", header: "Material", render: (l) => <div>{lotValue(l, "fabric_family")} · {lotValue(l, "format")}<div className="text-xs text-charcoal-500">{l.colour === "other" ? lotValue(l, "colour") : <Swatch colour={l.colour} />} · {label(l.condition)}</div></div> },
             { key: "estimated_g", header: "Declared", render: (l) => grams(l.estimated_g) },
             { key: "allocated_g", header: "Reserved", render: (l) => grams(l.allocated_g) },
             { key: "available_g", header: "Available", render: (l) => grams(l.available_g) },

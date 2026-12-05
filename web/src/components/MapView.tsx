@@ -3,7 +3,9 @@ import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, Tooltip, useMap
 import "leaflet/dist/leaflet.css";
 import { exactGrams, km, label } from "../lib/format";
 
-const OSM_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+// Single host without a/b/c subdomains: OSM has deprecated those, and its usage policy blocks
+// tile requests that arrive without a Referer.
+const OSM_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 export const STATUS_COLOUR: Record<string, string> = {
@@ -13,7 +15,17 @@ export const STATUS_COLOUR: Record<string, string> = {
 
 /** OSM tiles with failure detection; shows a notice when tiles cannot load. */
 function Tiles({ onFail }: { onFail: () => void }) {
-  return <TileLayer attribution={OSM_ATTR} url={OSM_URL} eventHandlers={{ tileerror: onFail }} />;
+  // Leaflet measures its box once; when the layout around it changes, re-measure so no grey strip appears.
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  // Tile servers reject requests without a Referer. Set the policy on the tiles themselves so a
+  // page-wide "no referrer" setting (some browser extensions inject one) cannot blank the map.
+  return <TileLayer attribution={OSM_ATTR} url={OSM_URL} maxZoom={19}
+    referrerPolicy="strict-origin-when-cross-origin" eventHandlers={{ tileerror: onFail }} />;
 }
 
 /** Keeps the view fitted when the points change (e.g. switching batches). */

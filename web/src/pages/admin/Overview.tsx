@@ -2,11 +2,11 @@ import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, ErrorState, Grid, LoadingState, Notice, PageHeader, StatCard } from "../../components/ui";
 import { WeightFlow } from "../../components/WeightBar";
-import { LIVE, useGet } from "../../lib/query";
+import { useGet } from "../../lib/query";
 import { grams, label, rupees } from "../../lib/format";
 
 export default function AdminOverview() {
-  const q = useGet<any>("/api/admin/overview", LIVE); // new lots, orders and requests appear on their own
+  const q = useGet<any>("/api/admin/overview");
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;

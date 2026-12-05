@@ -61,3 +61,30 @@ def test_request_shows_maker_cost_estimate(api):
     code = new_cotton_request(api)
     pricing = api.get("ngo2", f"/api/requests/{code}").json()["pricing"]
     assert pricing["estimated_max_inr"] == 5000 * MAKER_PRICE_INR_PER_KG // 1000
+
+
+def test_listing_minimum_and_other_text(api):
+    base = {"colour": "blue", "format": "large_patch", "condition": "clean_dry"}
+    r = api.post("tailor", "/api/lots", json={**base, "fabric_family": "cotton", "estimated_g": 1500})
+    assert r.status_code == 422  # below the 2 kg minimum listing
+    r = api.post("tailor", "/api/lots", json={**base, "fabric_family": "other", "estimated_g": 2000})
+    assert r.status_code == 422 and "Describe the fabric" in r.text
+    r = api.post("tailor", "/api/lots", json={**base, "fabric_family": "other", "fabric_other": "Khadi",
+                                              "estimated_g": 2000})
+    assert r.status_code == 201, r.text
+    lot = api.get("tailor", f"/api/lots/{r.json()['code']}").json()["lot"]
+    assert (lot["fabric_family"], lot["fabric_other"]) == ("other", "Khadi")
+
+
+def test_ngo_requests_and_pickups_start_at_5kg(api):
+    r = api.post("ngo2", "/api/requests", json={
+        "title": "Small", "intended_use": "Test", "preferred_fabric": "cotton", "required_g": 3000})
+    assert r.status_code == 400 and "5 kg" in r.json()["detail"]
+    # A 5 kg NGO request that only finds 4 kg cannot be scheduled as a partial pickup.
+    sql("UPDATE material_lots SET status = 'withdrawn' WHERE fabric_family = 'cotton' AND condition = 'clean_dry' "
+        "AND colour IN ('green', 'red') RETURNING id")
+    code = api.post("ngo2", "/api/requests", json={
+        "title": "Five", "intended_use": "Test", "preferred_fabric": "cotton", "required_g": 5000}).json()["code"]
+    assert api.post("ngo2", f"/api/requests/{code}/allocate").json()["allocated_g"] == 4000
+    r = api.post("ngo2", f"/api/requests/{code}/schedule")
+    assert r.status_code == 409 and "at least 5 kg" in r.json()["detail"]

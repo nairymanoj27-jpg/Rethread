@@ -1,4 +1,4 @@
-from conftest import COTTON_REQUEST, new_cotton_request, register_maker, run_demo_flow
+from conftest import COTTON_REQUEST, lot_code_of, new_cotton_request, register_maker, run_demo_flow, sql
 
 
 def test_seller_cannot_create_maker_request(api):
@@ -79,3 +79,13 @@ def test_seller_cannot_withdraw_other_sellers_lot(api):
 def test_maker_cannot_process_or_receive(api):
     flow = run_demo_flow(api, stage="received")
     assert api.get("ngo2", f"/api/processing/{flow['processing']}").status_code == 403
+
+
+def test_seller_can_delete_only_their_own_lot_photos(api):
+    code = lot_code_of("tailor", colour="blue")
+    name = "a" * 32 + ".jpg"
+    sql("UPDATE material_lots SET photo_paths = ARRAY[%s] WHERE code = %s RETURNING id", (name, code))
+    assert api.client.delete(f"/api/lots/{code}/photos/{name}",
+                             headers={"Authorization": f"Bearer {api.token('household')}"}).status_code == 403
+    r = api.client.delete(f"/api/lots/{code}/photos/{name}", headers={"Authorization": f"Bearer {api.token('tailor')}"})
+    assert r.status_code == 200 and r.json()["photo_paths"] == []

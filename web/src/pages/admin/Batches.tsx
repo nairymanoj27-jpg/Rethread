@@ -41,7 +41,7 @@ function Collectors({ rows }: { rows: any[] }) {
 
 export default function AdminBatches() {
   const [status, setStatus] = useState("");
-  const q = useGet<any>(`/api/admin/batches${status ? `?status=${status}` : ""}`, 15000);
+  const q = useGet<any>(`/api/admin/batches${status ? `?status=${status}` : ""}`);
   const collectors = useGet<any[]>("/api/admin/collectors");
   return (
     <div className="space-y-6">

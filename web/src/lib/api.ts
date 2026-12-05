@@ -70,6 +70,7 @@ export const api = {
   get: <T = any>(url: string) => request<T>("GET", url),
   post: <T = any>(url: string, body?: unknown) => request<T>("POST", url, body ?? {}),
   patch: <T = any>(url: string, body?: unknown) => request<T>("PATCH", url, body ?? {}),
+  del: <T = any>(url: string) => request<T>("DELETE", url),
   upload: <T = any>(url: string, file: File) => {
     const form = new FormData();
     form.append("file", file);

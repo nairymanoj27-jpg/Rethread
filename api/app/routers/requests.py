@@ -14,6 +14,7 @@ from ..services.audit import audit
 from ..services.collection import batch_detail, create_collection_batch
 from ..services.matching import preview_matches
 from ..services.pricing import maker_estimate
+from ..vocab import MIN_PICKUP_G, min_pickup_g
 
 router = APIRouter(prefix="/api", tags=["maker"])
 maker_only = require_roles("maker")
@@ -24,6 +25,12 @@ REQUEST_STATUSES = ("open", "partially_matched", "reserved", "collection_schedul
 
 def insert_request(conn: psycopg.Connection, maker_id, body: RequestCreate, *, code: str | None = None,
                    is_demo: bool = False) -> dict:
+    profile = conn.execute("SELECT maker_type FROM maker_profiles WHERE user_id = %s", (maker_id,)).fetchone()
+    minimum = min_pickup_g(profile["maker_type"] if profile else None)
+    if body.required_g < minimum:
+        who = "NGOs" if minimum == MIN_PICKUP_G["ngo"] else "individual makers"
+        raise bad_request(f"Request at least {minimum // 1000} kg: the collection partner picks up from "
+                          f"{minimum // 1000} kg for {who}")
     row = conn.execute(
         """INSERT INTO material_requests (code, maker_id, title, intended_use, preferred_fabric, substitute_fabrics,
                preferred_colours, rejected_colours, preferred_formats, acceptable_conditions, required_g,

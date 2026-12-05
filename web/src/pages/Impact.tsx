@@ -24,7 +24,7 @@ function Big({ icon, value, text, hint }: { icon: ReactNode; value: ReactNode; t
 
 /** Public impact page. Recorded weights only; rupees are derived from hub-confirmed weight. */
 export default function Impact() {
-  const q = useGet<any>("/api/public/impact", 15000); // refreshes live during a demo
+  const q = useGet<any>("/api/public/impact");
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;

@@ -13,7 +13,7 @@ export default function ShopProduct() {
   const navigate = useNavigate();
   const add = useAddToCart();
   const [qty, setQty] = useState(1);
-  const product = useGet<any>(`/api/shop/products/${code}`, 15000);
+  const product = useGet<any>(`/api/shop/products/${code}`);
   const passport = useGet<any>(`/api/public/passport/${code}`);
   if (product.isLoading) return <LoadingState />;
   if (product.error) return <div className="mx-auto max-w-3xl px-4 py-10"><ErrorState error={product.error} /></div>;

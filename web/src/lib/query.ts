@@ -2,11 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { useToast } from "../components/Toast";
 
-/** Refresh interval for admin and dashboard lists, so changes made by other users show up without a reload. */
-export const LIVE = 8000;
+/** Every screen re-checks the server this often, so a lot listed or an order placed on one laptop
+ * shows up on every other open screen without a reload. Polling pauses while a tab is hidden. */
+export const LIVE = 5000;
 
-/** GET with caching. Pass null to skip. */
-export function useGet<T = any>(url: string | null, refetchInterval?: number) {
+/** GET with caching and live refresh. Pass null to skip; pass false to turn refresh off. */
+export function useGet<T = any>(url: string | null, refetchInterval: number | false = LIVE) {
   return useQuery<T>({
     queryKey: [url],
     queryFn: () => api.get<T>(url as string),

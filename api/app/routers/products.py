@@ -6,6 +6,7 @@ from ..errors import forbidden, not_found
 from ..schemas import ProductCreate
 from ..security import CurrentUser, require_roles
 from ..services.audit import audit
+from ..services import hub_stock
 from ..services.products import create_product
 from ..services.uploads import save_image
 
@@ -26,6 +27,16 @@ def my_processed_material(user: CurrentUser = Depends(maker_only), conn=Depends(
            ORDER BY pb.completed_at DESC""",
         (user.id, user.is_admin),
     ).fetchall()
+
+
+@router.get("/hub-stock")
+def list_hub_stock(user: CurrentUser = Depends(maker_only), conn=Depends(get_conn)):
+    return hub_stock.hub_stock(conn, user.id)
+
+
+@router.post("/hub-stock/{request_code}/claim")
+def claim_hub_stock(request_code: str, user: CurrentUser = Depends(maker_only), conn=Depends(get_conn)):
+    return hub_stock.claim(conn, user, request_code)
 
 
 @router.post("/products", status_code=201)

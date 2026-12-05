@@ -4,7 +4,7 @@ import { useGet } from "../../lib/query";
 import { dateTime, grams } from "../../lib/format";
 
 export default function ProcessorQueue({ completed }: { completed?: boolean }) {
-  const q = useGet<any[]>("/api/processing", 15000);
+  const q = useGet<any[]>("/api/processing");
   const rows = (q.data ?? []).filter((p) => (completed ? p.status === "completed" : p.status !== "completed"));
   const all = q.data ?? [];
   return (

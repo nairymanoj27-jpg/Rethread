@@ -5,7 +5,7 @@
 
 | # | Log in as | Do | Say |
 |---|---|---|---|
-| 1 | `household` | Overview → Inventory → open the 2 kg blue cotton lot. Optionally show Add Material. | "The household listed 2 kg (A). The tailor has 1 kg at the shop (B) and 2 kg at the workroom (C). Fabric is *supplier declared*." |
+| 1 | `household` | Overview → Inventory → open the 2 kg blue cotton lot. Optionally show Add Material. | "The household listed 2 kg (A). The tailor has 2 kg at the shop (B) and 2 kg at the workroom (C). Every listing is at least 2 kg, and an NGO pickup needs at least 5 kg. Fabric is *supplier declared*." |
 | 2 | `ngo2` | Request Material. The form is prefilled: cotton, blue/red, large/medium patch, clean and dry, 5000 g. Click Create. | "Demand comes first." |
 | 3 | — | On the request page, the Smart matching table appears. | Point at the scores and explanations, the excluded lots (stained, wet, wrong fabric), and *Would take*: 2000 + 2000 + 1000. "Rule-based and explainable, not ML." |
 | 4 | — | Click **Reserve 5 kg & schedule collection**. | "One DB transaction with row locks. Another request can't take these grams (tested with concurrent threads)." The green notice shows the batch code and the auto-assigned collector. |
@@ -18,6 +18,15 @@
 | 11 | Logged out | **Shop** → Clothing → Hand-stitched Patchwork Kurta → Buy now → address → UPI → Pay. | "Made by trainees of a rehabilitation centre. Every item has the same QR passport. Payment is simulated: we never ask for card details." |
 | 12 | `ngo3`, then `admin` | Sales → the order is there with the address → **Mark shipped**. Then Admin → Orders. | "The maker ships, so only the maker and admin see the address. Admin pages refresh live, and stock can't be oversold (a DB constraint, tested with two concurrent buyers)." |
 | 13 | Logged out | **Impact** page. | "₹ paid to households and tailors, computed only from hub-confirmed weight." |
+
+**Month-end pickup round (supply-driven alternative to steps 2–8):**
+
+| # | Log in as | Do | Say |
+|---|---|---|---|
+| A | `admin` | **Collectors & pickups** → tick 3 lots on the map/table (6 kg) → collector *Automatic* → **Activate pickup batch**. | "Listings wait until there is at least 5 kg. One click sends the round to the nearest collector with capacity." |
+| B | `collector1` | **My pickups** → the new batch → map, addresses and phone numbers → **Mark arrived** → weight → **Confirm collected** at each stop. | "Each doorstep weight updates stock immediately; every other screen picks it up within 5 seconds." |
+| C | `ngo1` | **Hub receiving** → confirm weights → **Finalise**, then **Processing** → usable / rejected / loss → Complete. | "The hub weighs again; the collector cannot confirm their own pickup." |
+| D | `ngo3` | **Hub stock** → **Claim this stock** → **Create shop listing** → title, price, photo → **Publish**. | "The rehab centre claims the fabric and lists what its trainees made. The QR code is created instantly." |
 
 Closing line: *"A maker's demand activated three fragmented sources, combined them into one pickup, and produced a product with a traceable journey."*
 

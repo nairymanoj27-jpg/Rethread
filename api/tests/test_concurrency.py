@@ -45,9 +45,9 @@ def test_two_makers_compete_for_same_lots(api):
     b = new_cotton_request(api, maker=other, tolerance_pct=0)
     results = _run_parallel([("ngo2", a), (other, b)])
     total = sum(r["allocated_g"] for r in results)
-    # Only 8,000 g of clean, eligible cotton exists in the seed.
-    assert total == 8000
-    assert sorted(r["allocated_g"] for r in results) == [3000, 5000]
+    # Only 9,000 g of clean, eligible cotton exists in the seed.
+    assert total == 9000
+    assert sorted(r["allocated_g"] for r in results) == [4000, 5000]
     # No lot gave more grams than it has, across both requests.
     per_lot = sql("""SELECT l.code, l.estimated_g, sum(a.allocated_g) AS g FROM allocations a
                      JOIN material_lots l ON l.id = a.lot_id WHERE a.status = 'reserved'

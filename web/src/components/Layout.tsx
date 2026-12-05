@@ -4,6 +4,7 @@ import { useAuth, type Role } from "../lib/auth";
 import { useCart } from "../lib/cart";
 import { label } from "../lib/format";
 import { cx, DemoBadge } from "./ui";
+import { ErrorBoundary } from "./ErrorBoundary";
 import * as I from "./Icons";
 
 interface NavItem { to: string; label: string; end?: boolean; icon: ReactNode }
@@ -21,7 +22,8 @@ const NAV: Record<Role, { title: string; items: NavItem[] }> = {
     { to: "/maker/requests", label: "My requests", icon: <I.IconList /> },
     { to: "/maker/matching", label: "Matching", icon: <I.IconSpark /> },
     { to: "/maker/tracking", label: "Collection tracking", icon: <I.IconTruck /> },
-    { to: "/maker/products", label: "My products", icon: <I.IconTag /> },
+    { to: "/maker/hub-stock", label: "Hub stock", icon: <I.IconBox /> },
+    { to: "/maker/products", label: "Shop listings", icon: <I.IconTag /> },
     { to: "/maker/sales", label: "Sales", icon: <I.IconInbox /> },
   ] },
   ngo: { title: "Collection partner", items: [
@@ -42,6 +44,7 @@ const NAV: Record<Role, { title: string; items: NavItem[] }> = {
   admin: { title: "Admin", items: [
     { to: "/admin", label: "Overview", end: true, icon: <I.IconChart /> },
     { to: "/admin/map", label: "Network map", icon: <I.IconMap /> },
+    { to: "/admin/collectors", label: "Collectors & pickups", icon: <I.IconTruck /> },
     { to: "/admin/users", label: "Users", icon: <I.IconUsers /> },
     { to: "/admin/ngos", label: "NGOs", icon: <I.IconBuilding /> },
     { to: "/admin/inventory", label: "Inventory", icon: <I.IconBox /> },
@@ -169,7 +172,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
             </div>
           )}
         </header>
-        <main key={location.pathname} className="mx-auto max-w-7xl animate-fade-in px-4 py-7 lg:px-8">{children ?? <Outlet />}</main>
+        <main key={location.pathname} className="mx-auto max-w-7xl animate-fade-in px-4 py-7 lg:px-8"><ErrorBoundary>{children ?? <Outlet />}</ErrorBoundary></main>
       </div>
     </div>
   );
@@ -187,6 +190,7 @@ function CartLink() {
 
 export function PublicLayout({ children }: { children?: ReactNode }) {
   const { user } = useAuth();
+  const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 8);
@@ -209,7 +213,7 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main className="flex-1">{children ?? <Outlet />}</main>
+      <main className="flex-1"><ErrorBoundary key={location.pathname}>{children ?? <Outlet />}</ErrorBoundary></main>
       <Footer />
     </div>
   );

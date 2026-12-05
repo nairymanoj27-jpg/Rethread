@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Button, Card, DataTable, ErrorState, LoadingState, Notice, PageHeader, Select, StatusBadge } from "../../components/ui";
 import { api } from "../../lib/api";
-import { useAction, LIVE, useGet } from "../../lib/query";
+import { useAction, useGet } from "../../lib/query";
 import { dateTime, exactGrams, label } from "../../lib/format";
 
 export default function AdminAllocations() {
   const [status, setStatus] = useState("");
-  const q = useGet<any>(`/api/admin/allocations${status ? `?status=${status}` : ""}`, LIVE);
+  const q = useGet<any>(`/api/admin/allocations${status ? `?status=${status}` : ""}`);
   const rec = useGet<any>("/api/admin/reconciliation");
   const expire = useAction(() => api.post("/api/admin/reservations/expire"), { success: (r: any) => `${r.expired} expired reservation(s) released` });
   return (

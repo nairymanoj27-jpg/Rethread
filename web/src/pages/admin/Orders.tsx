@@ -1,9 +1,9 @@
 import { Card, DataTable, DemoBadge, ErrorState, Grid, LoadingState, PageHeader, StatCard, StatusBadge } from "../../components/ui";
-import { LIVE, useGet } from "../../lib/query";
+import { useGet } from "../../lib/query";
 import { dateTime, rupees } from "../../lib/format";
 
 export default function AdminOrders() {
-  const q = useGet<any[]>("/api/admin/orders", LIVE); // new orders and shipments appear on their own
+  const q = useGet<any[]>("/api/admin/orders");
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} />;
   const orders = q.data ?? [];

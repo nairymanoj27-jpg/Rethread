@@ -24,7 +24,7 @@ export default function Shop() {
   const params = new URLSearchParams();
   if (type) params.set("type", type);
   if (q.trim()) params.set("q", q.trim());
-  const list = useGet<any[]>(`/api/shop/products${params.size ? `?${params}` : ""}`, 15000); // live stock
+  const list = useGet<any[]>(`/api/shop/products${params.size ? `?${params}` : ""}`);
   const add = useAddToCart();
 
   return (

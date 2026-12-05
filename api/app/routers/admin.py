@@ -12,11 +12,12 @@ from fastapi import APIRouter, Depends
 from ..config import settings
 from ..db import get_conn
 from ..errors import bad_request, conflict, forbidden, not_found
-from ..schemas import AssignBody, CollectorUpdate, ProductStatusBody, ResetBody, ReviewBody, RoleChangeBody
+from ..schemas import AssignBody, CollectorUpdate, PickupBody, ProductStatusBody, ResetBody, ReviewBody, RoleChangeBody
 from ..security import CurrentUser, require_admin
 from ..services.allocation import expire_stale_reservations
 from ..services.audit import audit
 from ..services.collection import load_batch
+from ..services import hub_stock
 from ..services.collector_assignment import assign_collector
 from ..services.impact import recorded_totals
 from ..services.products import set_product_status
@@ -187,6 +188,7 @@ def all_lots(fabric: str | None = None, condition: str | None = None, status: st
              user: CurrentUser = Depends(require_admin), conn=Depends(get_conn)):
     return conn.execute(
         """SELECT l.code, l.fabric_family, l.colour, l.format, l.condition, l.estimated_g, l.allocated_g, l.available_g,
+                  l.fabric_other, l.colour_other, l.format_other,
                   l.status, l.verification, l.locality, l.is_demo, l.created_at, u.display_name AS seller_name,
                   sp.category AS seller_category
            FROM material_lots l JOIN users u ON u.id = l.seller_id JOIN seller_profiles sp ON sp.user_id = l.seller_id
@@ -290,6 +292,16 @@ def network_map(user: CurrentUser = Depends(require_admin), conn=Depends(get_con
            WHERE b.status IN ('proposed','assigned','in_progress','collected')
            GROUP BY b.id, h.lat, h.lng""").fetchall()
     return {"lots": lots, "hubs": hubs, "collectors": collectors, "batches": batches}
+
+
+@router.get("/pickup-candidates")
+def pickup_candidates(user: CurrentUser = Depends(require_admin), conn=Depends(get_conn)):
+    return {"lots": hub_stock.pickup_candidates(conn), "min_pickup_g": hub_stock.MIN_HUB_PICKUP_G}
+
+
+@router.post("/pickups", status_code=201)
+def activate_pickup(body: PickupBody, user: CurrentUser = Depends(require_admin), conn=Depends(get_conn)):
+    return hub_stock.activate_pickup(conn, user, body.lot_codes, body.collector_user_id)
 
 
 @router.get("/collectors")

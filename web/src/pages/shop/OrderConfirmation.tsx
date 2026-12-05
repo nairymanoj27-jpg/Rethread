@@ -7,7 +7,7 @@ import { ProductImage } from "../products/ProductList";
 
 export default function OrderConfirmation() {
   const { code = "" } = useParams();
-  const order = useGet<any>(`/api/shop/orders/${code}`, 10000); // shows shipping updates live
+  const order = useGet<any>(`/api/shop/orders/${code}`);
   if (order.isLoading) return <LoadingState />;
   if (order.error) return <div className="mx-auto max-w-lg px-4 py-10"><ErrorState error={order.error} /></div>;
   const o = order.data;

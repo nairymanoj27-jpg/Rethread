@@ -4,7 +4,7 @@ import { useGet } from "../../lib/query";
 import { grams } from "../../lib/format";
 
 export default function NgoDashboard() {
-  const s = useGet<any>("/api/ngo/summary", 15000);
+  const s = useGet<any>("/api/ngo/summary");
   const batches = useGet<any[]>("/api/batches");
   if (s.isLoading) return <LoadingState />;
   if (s.error) return <ErrorState error={s.error} />;

@@ -30,7 +30,7 @@ FORMAT_NO_PREFERENCE = 0.8
 CONDITION_QUALITY = {"clean_dry": 1.0, "dusty": 0.8, "unknown": 0.5, "stained": 0.5, "damaged": 0.4, "wet": 0.3}
 # Rough size ordering used to give partial credit when the format differs from the preference.
 FORMAT_SIZE = {"large_patch": 5, "medium_patch": 4, "small_patch": 3, "strip": 3, "mixed_pieces": 3,
-               "narrow_strip": 2, "trim": 1}
+               "narrow_strip": 2, "trim": 1, "other": 3}  # "other" (typed by the seller) is treated as mid-size
 
 NEVER_ELIGIBLE_CONDITIONS = {"contaminated"}
 ELIGIBLE_STATUSES = {"available", "partially_reserved"}

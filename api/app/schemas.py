@@ -6,8 +6,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 from .vocab import (
-    AcceptableCondition, Colour, Condition, Fabric, Format, MakerType, OrgCategory,
-    ProductType, RejectionReason, SellerCategory,
+    MIN_LISTING_G, AcceptableCondition, Colour, Condition, Fabric, Format, LotColour, LotFabric, LotFormat, MakerType,
+    OrgCategory, ProductType, RejectionReason, SellerCategory,
 )
 
 Grams = Annotated[int, Field(ge=1, le=500_000)]
@@ -72,11 +72,14 @@ class NgoRegistration(_BaseRegistration):
 
 
 class LotCreate(BaseModel):
-    fabric_family: Fabric
-    colour: Colour
-    format: Format
+    fabric_family: LotFabric
+    colour: LotColour
+    format: LotFormat
     condition: Condition
-    estimated_g: Grams
+    estimated_g: Annotated[int, Field(ge=MIN_LISTING_G, le=500_000)]
+    fabric_other: ShortText | None = None   # required when the matching field is "other"
+    colour_other: ShortText | None = None
+    format_other: ShortText | None = None
     piece_count: Annotated[int, Field(ge=1, le=100_000)] | None = None
     min_dimension_cm: Annotated[int, Field(ge=1, le=1000)] | None = None
     pickup_address: ShortText | None = None   # defaults to seller profile address
@@ -91,6 +94,13 @@ class LotCreate(BaseModel):
     def _coords_together(self):
         if (self.pickup_lat is None) != (self.pickup_lng is None):
             raise ValueError("pickup_lat and pickup_lng must be provided together")
+        for field, name in (("fabric_family", "fabric"), ("colour", "colour"), ("format", "format")):
+            other = f"{name}_other"
+            if getattr(self, field) == "other":
+                if not getattr(self, other):
+                    raise ValueError(f"Describe the {name} when you choose Other")
+            else:
+                setattr(self, other, None)
         return self
 
 
@@ -215,6 +225,11 @@ class CollectorUpdate(BaseModel):
     is_available: bool | None = None
     capacity_g: Annotated[int, Field(ge=1000, le=500_000)] | None = None
     max_stops: Annotated[int, Field(ge=1, le=30)] | None = None
+
+
+class PickupBody(BaseModel):
+    lot_codes: list[ShortText] = Field(min_length=1, max_length=30)
+    collector_user_id: str | None = None  # None = nearest collector with spare capacity
 
 
 class AssignBody(BaseModel):

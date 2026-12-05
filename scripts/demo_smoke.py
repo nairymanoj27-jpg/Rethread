@@ -95,11 +95,13 @@ def main() -> None:
         "title": "Competing request", "intended_use": "Test", "preferred_fabric": "cotton",
         "preferred_colours": ["blue", "red"], "required_g": 5000}, expect=201)["code"]
     o = c.call("POST", f"/api/requests/{other}/allocate", "ngo2")
-    taken = {a["lot_code"] for a in o["new_allocations"]}
-    mine = {x["lot_code"] for x in m["matches"] if x["planned_g"]}
-    assert not (taken & mine), "competing request reserved the same lots"
+    taken = {a["lot_code"]: a["allocated_g"] for a in o["new_allocations"]}
+    mine = {x["lot_code"]: x for x in m["matches"] if x["planned_g"]}
+    for lot, grams in taken.items():  # it may only take what the first request left over
+        if lot in mine:
+            assert grams <= mine[lot]["available_g"] - mine[lot]["planned_g"], "competing request took reserved grams"
     c.call("POST", f"/api/requests/{other}/cancel", "ngo2")
-    step(f"competing request could not touch the reserved lots (got {o['allocated_g']} g elsewhere), then cancelled")
+    step(f"competing request could not touch reserved grams (got {o['allocated_g']} g of leftovers), then cancelled")
 
     b = c.call("GET", f"/api/batches/{batch}", "collector1")
     assert b["route"]["label"] == "Suggested route (nearest-neighbour heuristic)"

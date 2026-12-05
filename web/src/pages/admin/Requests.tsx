@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, DataTable, DemoBadge, ErrorState, LoadingState, PageHeader, Select, StatusBadge } from "../../components/ui";
-import { LIVE, useGet } from "../../lib/query";
+import { useGet } from "../../lib/query";
 import { dateTime, grams, label } from "../../lib/format";
 
 const STATUSES = ["open", "partially_matched", "reserved", "collection_scheduled", "in_collection", "processing", "fulfilled", "partially_fulfilled", "cancelled"];
 
 export default function AdminRequests() {
   const [status, setStatus] = useState("");
-  const q = useGet<any[]>(`/api/admin/requests${status ? `?status=${status}` : ""}`, LIVE);
+  const q = useGet<any[]>(`/api/admin/requests${status ? `?status=${status}` : ""}`);
   return (
     <div>
       <PageHeader title="Requests" subtitle="Open a request to inspect its matching results, explanations and allocated lots." />

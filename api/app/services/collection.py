@@ -12,6 +12,7 @@ import psycopg
 from ..codes import new_code
 from ..errors import bad_request, conflict, forbidden, not_found
 from ..security import CurrentUser
+from ..vocab import min_pickup_g
 from .allocation import release_allocation
 from .audit import audit, inventory_event, upgrade_verification
 from .collector_assignment import assign_collector
@@ -56,6 +57,11 @@ def create_collection_batch(conn: psycopg.Connection, request_id: UUID, actor: C
             raise conflict("No approved collection hub is available yet")
 
         planned = sum(a["allocated_g"] for a in allocs)
+        maker = conn.execute("SELECT maker_type FROM maker_profiles WHERE user_id = %s", (req["maker_id"],)).fetchone()
+        minimum = min_pickup_g(maker["maker_type"] if maker else None)
+        if planned < minimum:
+            raise conflict(f"A pickup needs at least {minimum / 1000:g} kg; {planned / 1000:g} kg is reserved. "
+                           "Reserve more material before scheduling.")
         batch = conn.execute(
             """INSERT INTO collection_batches (code, request_id, organisation_id, hub_id, planned_g)
                VALUES (%s, %s, %s, %s, %s) RETURNING id, code""",

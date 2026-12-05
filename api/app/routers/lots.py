@@ -1,4 +1,6 @@
 """Seller side: material lots, inventory and collection tracking."""
+import os
+
 import psycopg
 from fastapi import APIRouter, Depends, File, UploadFile
 
@@ -9,7 +11,7 @@ from ..schemas import LotCreate
 from ..security import CurrentUser, require_roles
 from ..services.audit import audit, inventory_event
 from ..services.pricing import inr, rate_card
-from ..services.uploads import save_image
+from ..services.uploads import resolve, save_image
 
 router = APIRouter(prefix="/api", tags=["seller"])
 seller_only = require_roles("seller")
@@ -25,14 +27,15 @@ def insert_lot(conn: psycopg.Connection, seller_id, body: LotCreate, actor_id, *
     lot = conn.execute(
         """INSERT INTO material_lots (code, seller_id, fabric_family, colour, format, condition, estimated_g,
                piece_count, min_dimension_cm, pickup_address, locality, pickup_lat, pickup_lng,
-               pickup_availability, available_until, notes, is_demo)
-           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id, code""",
+               pickup_availability, available_until, notes, is_demo, fabric_other, colour_other, format_other)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id, code""",
         (code or new_code("LOT"), seller_id, body.fabric_family, body.colour, body.format, body.condition,
          body.estimated_g, body.piece_count, body.min_dimension_cm,
          body.pickup_address or profile["address_line"], body.locality or profile["locality"],
          body.pickup_lat if body.pickup_lat is not None else profile["lat"],
          body.pickup_lng if body.pickup_lng is not None else profile["lng"],
-         body.pickup_availability or profile["availability"], body.available_until, body.notes, is_demo),
+         body.pickup_availability or profile["availability"], body.available_until, body.notes, is_demo,
+         body.fabric_other, body.colour_other, body.format_other),
     ).fetchone()
     inventory_event(conn, lot["id"], "listed", quantity_g=body.estimated_g, actor_id=actor_id,
                     metadata={"declared_fabric": body.fabric_family, "condition": body.condition})
@@ -63,6 +66,7 @@ def list_my_lots(status: str | None = None, user: CurrentUser = Depends(seller_o
         raise bad_request("Unknown status filter")
     return conn.execute(
         """SELECT code, fabric_family, colour, format, condition, estimated_g, allocated_g, available_g,
+                  fabric_other, colour_other, format_other,
                   piece_count, locality, status, verification, photo_paths, created_at, is_demo,
                   (SELECT COALESCE(sum(s.actual_g), 0) FROM collection_stops s
                     WHERE s.lot_id = l.id AND s.status = 'collected')::int AS collected_g
@@ -116,6 +120,24 @@ def upload_lot_photo(code: str, file: UploadFile = File(...), user: CurrentUser 
     conn.execute("UPDATE material_lots SET photo_paths = array_append(photo_paths, %s) WHERE id = %s",
                  (name, lot["id"]))
     return {"code": code, "photo": name}
+
+
+@router.delete("/lots/{code}/photos/{name}")
+def delete_lot_photo(code: str, name: str, user: CurrentUser = Depends(seller_only), conn=Depends(get_conn)):
+    lot = _own_lot(conn, code, user, lock=True)
+    if name not in lot["photo_paths"]:
+        raise not_found("Photo not found on this lot")
+    conn.execute("UPDATE material_lots SET photo_paths = array_remove(photo_paths, %s) WHERE id = %s",
+                 (name, lot["id"]))
+    audit(conn, user.id, "lot.photo_deleted", "lot", code, {})
+    # The file goes after the row; a missing file (e.g. data copied from another laptop) is fine.
+    path = resolve(name)
+    if path:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    return {"code": code, "photo_paths": [p for p in lot["photo_paths"] if p != name]}
 
 
 @router.get("/seller/summary")

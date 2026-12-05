@@ -12,10 +12,9 @@ def test_multi_source_allocation_5kg(api):
     body = r.json()
     assert body["allocated_g"] == 5000 and body["sufficient"]
     got = {a["lot_code"]: a["allocated_g"] for a in body["new_allocations"]}
-    assert got == {lot_code_of("household"): 2000, lot_code_of("tailor", colour="red"): 1000,
-                   lot_code_of("tailor", colour="blue"): 2000}
-    for code in demo_source_codes():
-        assert lot_state(code)["available_g"] == 0
+    # Three 2 kg sources combine: two give everything, the third gives the last 1 kg.
+    assert set(got) == set(demo_source_codes()) and sorted(got.values()) == [1000, 2000, 2000]
+    assert sorted(lot_state(code)["available_g"] for code in demo_source_codes()) == [0, 0, 1000]
     # Collection is generated automatically once enough is reserved.
     assert body["collection"]["batch_code"].startswith("COL-")
 
@@ -23,8 +22,8 @@ def test_multi_source_allocation_5kg(api):
 def test_partial_allocation(api):
     code = new_cotton_request(api, required_g=12000)
     body = api.post("ngo2", f"/api/requests/{code}/allocate").json()
-    # 2000 + 1000 + 2000 + 3000 (green, lower score) of clean cotton exist.
-    assert body["allocated_g"] == 8000
+    # 2000 + 2000 + 2000 + 3000 (green, lower score) of clean cotton exist.
+    assert body["allocated_g"] == 9000
     assert body["status"] == "partially_matched"
     assert body["collection"] is None
     # Maker may choose to proceed with what was found.
@@ -34,7 +33,7 @@ def test_partial_allocation(api):
 
 def test_insufficient_inventory(api):
     r = api.post("ngo2", "/api/requests", json={
-        "title": "Wool", "intended_use": "Felt", "preferred_fabric": "wool", "required_g": 1000})
+        "title": "Wool", "intended_use": "Felt", "preferred_fabric": "wool", "required_g": 6000})
     code = r.json()["code"]
     body = api.post("ngo2", f"/api/requests/{code}/allocate").json()
     assert body["allocated_g"] == 0 and body["status"] == "open" and not body["sufficient"]

@@ -18,9 +18,25 @@ PRODUCT_TYPES = ("patchwork_bag", "purse", "pouch", "hair_accessory", "fabric_je
 REJECTION_REASONS = ("stained", "damaged", "wet_or_mould", "contaminated", "wrong_fabric", "too_small", "other")
 VERIFICATION_RANK = {"declared": 0, "collector_inspected": 1, "processor_verified": 2}
 
+# Listing and pickup minimums (grams). An NGO collects only once a pickup is worth the trip.
+MIN_LISTING_G = 2000
+MIN_PICKUP_G = {"ngo": 5000}   # by maker_type; everyone else
+MIN_PICKUP_DEFAULT_G = 2000
+
+
+def min_pickup_g(maker_type: str | None) -> int:
+    return MIN_PICKUP_G.get(maker_type or "", MIN_PICKUP_DEFAULT_G)
+
 Fabric = Literal["cotton", "denim", "polyester", "nylon", "wool", "silk", "linen", "viscose",
                  "elastane_blend", "mixed", "unknown"]
 Format = Literal["large_patch", "medium_patch", "small_patch", "strip", "narrow_strip", "trim", "mixed_pieces"]
+# Lots may also say "other" and describe it in words; requests use the fixed lists above.
+LotFabric = Literal["cotton", "denim", "polyester", "nylon", "wool", "silk", "linen", "viscose",
+                    "elastane_blend", "mixed", "unknown", "other"]
+LotFormat = Literal["large_patch", "medium_patch", "small_patch", "strip", "narrow_strip", "trim", "mixed_pieces",
+                    "other"]
+LotColour = Literal["white", "black", "grey", "red", "pink", "orange", "yellow", "green", "blue", "navy",
+                    "purple", "brown", "beige", "multicolour", "printed", "other"]
 Condition = Literal["clean_dry", "dusty", "stained", "damaged", "wet", "contaminated", "unknown"]
 AcceptableCondition = Literal["clean_dry", "dusty", "stained", "damaged", "wet", "unknown"]
 Colour = Literal["white", "black", "grey", "red", "pink", "orange", "yellow", "green", "blue", "navy",

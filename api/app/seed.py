@@ -59,19 +59,20 @@ TAILOR_WORKROOM = {"pickup_address": "Demo workroom 7 (fictional), Chandra Layou
                    "pickup_lat": 12.9600, "pickup_lng": 77.5230}
 
 # seller, fabric, colour, format, condition, grams, pieces, min_dim_cm, note, pickup override
+# Every lot is at least 2 kg, the minimum listing.
 LOTS = [
     ("household", "cotton", "blue", "medium_patch", "clean_dry", 2000, 40, 15, "Source A in the demo script", None),
-    ("tailor", "cotton", "red", "small_patch", "clean_dry", 1000, 60, 10, "Source B in the demo script", None),
+    ("tailor", "cotton", "red", "small_patch", "clean_dry", 2000, 60, 10, "Source B in the demo script", None),
     ("tailor", "cotton", "blue", "large_patch", "clean_dry", 2000, 25, 25, "Source C in the demo script (workroom)",
      TAILOR_WORKROOM),
     ("tailor", "cotton", "green", "medium_patch", "clean_dry", 3000, 50, 15, "Eligible but lower colour score", None),
-    ("household", "cotton", "blue", "small_patch", "stained", 1500, 30, 8, "Excluded: stained", None),
-    ("household", "cotton", "white", "mixed_pieces", "wet", 900, None, None, "Excluded: wet", None),
-    ("tailor", "linen", "beige", "medium_patch", "clean_dry", 1200, 20, 20, None, None),
+    ("household", "cotton", "blue", "small_patch", "stained", 2000, 30, 8, "Excluded: stained", None),
+    ("household", "cotton", "white", "mixed_pieces", "wet", 2000, None, None, "Excluded: wet", None),
+    ("tailor", "linen", "beige", "medium_patch", "clean_dry", 2000, 20, 20, None, None),
     ("tailor", "polyester", "printed", "strip", "clean_dry", 2500, None, 5, None, None),
-    ("tailor", "silk", "pink", "trim", "clean_dry", 800, None, 3, None, None),
-    ("household", "denim", "blue", "large_patch", "clean_dry", 1500, 12, 30, "Used by the pre-completed demo journey", None),
-    ("tailor", "denim", "navy", "medium_patch", "clean_dry", 1200, 20, 15, "Used by the pre-completed demo journey", None),
+    ("tailor", "silk", "pink", "trim", "clean_dry", 2000, None, 3, None, None),
+    ("household", "denim", "blue", "large_patch", "clean_dry", 2500, 12, 30, "Used by the pre-completed demo journey", None),
+    ("tailor", "denim", "navy", "medium_patch", "clean_dry", 2500, 20, 15, "Used by the pre-completed demo journey", None),
 ]
 
 COLLECTORS = [
@@ -174,7 +175,7 @@ def reset_and_seed(conn: psycopg.Connection) -> dict:
 #   lots: (seller, colour, format, grams); products: material_used_g covers all units.
 DENIM_JOURNEY = {
     "maker": "ngo2", "title": "Denim pouch batch (demo history)", "use": "Patchwork denim pouches",
-    "fabric": "denim", "required_g": 2500, "lots": [], "days_ago": 6,
+    "fabric": "denim", "required_g": 5000, "lots": [], "days_ago": 6,  # NGO pickups start at 5 kg
     "products": [
         dict(title="Patchwork Denim Pouch (demo)", type="pouch", qty=6, grams=900, price=349, photo="denim-pouch",
              desc="Zip pouch made from recovered denim offcuts. Demonstration product.",
@@ -207,7 +208,7 @@ SHOP_JOURNEYS = [
      ]},
     {"maker": "ngo3", "title": "Silk scraps for accessories", "use": "Hair accessories and jewellery",
      "fabric": "silk", "days_ago": 10,
-     "lots": [("tailor", "red", "trim", 900), ("household", "pink", "small_patch", 600)],
+     "lots": [("tailor", "red", "trim", 2500), ("household", "pink", "small_patch", 2500)],
      "products": [
          dict(title="Silk Scrunchie Set (3)", type="hair_accessory", qty=15, grams=450, price=249, photo="scrunchies",
               desc="Three gentle-hold scrunchies made from saree silk offcuts.",
@@ -221,7 +222,7 @@ SHOP_JOURNEYS = [
      ]},
     {"maker": "ngo2", "title": "Linen for home goods", "use": "Cushion covers and kitchen linen",
      "fabric": "linen", "days_ago": 8,
-     "lots": [("household", "beige", "large_patch", 1800), ("tailor", "grey", "medium_patch", 1700)],
+     "lots": [("household", "beige", "large_patch", 2500), ("tailor", "grey", "medium_patch", 2500)],
      "products": [
          dict(title="Linen Patchwork Cushion Cover", type="home_decor", qty=8, grams=1200, price=649, photo="cushion",
               desc="16 x 16 inch cushion cover with a hidden zip, in beige and grey linen.",

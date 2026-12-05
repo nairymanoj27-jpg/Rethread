@@ -8,7 +8,7 @@ const PREFIXES = ["user", "organisation", "role", "lot", "request", "allocation"
 
 export default function AdminAudit() {
   const [action, setAction] = useState("");
-  const q = useGet<any[]>(`/api/admin/audit${action ? `?action=${action}` : ""}`, 15000);
+  const q = useGet<any[]>(`/api/admin/audit${action ? `?action=${action}` : ""}`);
   return (
     <div>
       <PageHeader title="Audit logs" subtitle="Append-only record of important actions. The database rejects updates and deletes on this table." />

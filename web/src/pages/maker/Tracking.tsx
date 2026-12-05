@@ -4,7 +4,7 @@ import { useGet } from "../../lib/query";
 import { dateTime, grams } from "../../lib/format";
 
 export default function Tracking() {
-  const q = useGet<any[]>("/api/maker/tracking", 15000);
+  const q = useGet<any[]>("/api/maker/tracking");
   return (
     <div>
       <PageHeader title="Collection tracking" subtitle="Status of every consolidated pickup for your requests. Updates automatically." />

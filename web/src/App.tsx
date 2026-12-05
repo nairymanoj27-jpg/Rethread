@@ -14,6 +14,8 @@ import Pay from "./pages/shop/Pay";
 import OrderConfirmation from "./pages/shop/OrderConfirmation";
 import Sales from "./pages/maker/Sales";
 import AdminOrders from "./pages/admin/Orders";
+import AdminCollectors from "./pages/admin/Collectors";
+import HubStock from "./pages/maker/HubStock";
 import Privacy from "./pages/Privacy";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -84,7 +86,10 @@ function Home() {
 /** New pages start at the top (the router keeps the previous scroll position otherwise). */
 function ScrollToTop() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  // Braces matter: newer browsers return a Promise from scrollTo, and an effect must not return one.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return null;
 }
 
@@ -129,6 +134,7 @@ export default function App() {
       <Route path="/maker/tracking" element={g(["maker"], <Tracking />)} />
       <Route path="/maker/products" element={g(["maker"], <MakerProducts />)} />
       <Route path="/maker/sales" element={g(["maker"], <Sales />)} />
+      <Route path="/maker/hub-stock" element={g(["maker"], <HubStock />)} />
 
       <Route path="/ngo" element={g(["ngo", "processor"], <NgoDashboard />)} />
       <Route path="/ngo/organisation" element={g(["ngo", "collector", "processor"], <Organisation />)} />
@@ -153,6 +159,7 @@ export default function App() {
       <Route path="/admin/processing" element={g(["admin"], <AdminProcessing />)} />
       <Route path="/admin/products" element={g(["admin"], <AdminProducts />)} />
       <Route path="/admin/orders" element={g(["admin"], <AdminOrders />)} />
+      <Route path="/admin/collectors" element={g(["admin"], <AdminCollectors />)} />
       <Route path="/admin/audit" element={g(["admin"], <AdminAudit />)} />
       <Route path="/admin/demo" element={g(["admin"], <AdminDemo />)} />
 

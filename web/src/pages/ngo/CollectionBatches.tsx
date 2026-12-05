@@ -5,7 +5,7 @@ import { useAction, useGet } from "../../lib/query";
 import { dateTime, grams, km } from "../../lib/format";
 
 export default function CollectionBatches({ collectorView }: { collectorView?: boolean }) {
-  const q = useGet<any[]>("/api/batches", 15000);
+  const q = useGet<any[]>("/api/batches");
   const me = useGet<any>(collectorView ? "/api/auth/me" : null);
   const available = me.data?.profile?.collector?.is_available;
   const toggle = useAction((v: boolean) => api.post("/api/collector/availability", { is_available: v }),

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button, Card, DataTable, EmptyState, Field, Input, LoadingState, Notice, PageHeader, Select, StatusBadge, Textarea } from "../../components/ui";
 import { QrCard } from "../../components/QrCard";
 import { useToast } from "../../components/Toast";
@@ -40,6 +40,7 @@ export default function MakerProducts() {
   }), [params, batches.data]);
   const { register, handleSubmit, watch, reset, formState: { errors, isSubmitting } } = useForm<Form>({
     resolver: zodResolver(schema), values: initial,
+    resetOptions: { keepDirtyValues: true }, // live refresh must not wipe what the maker is typing
   });
   const selected = batches.data?.find((b) => b.code === watch("processing_code"));
 
@@ -66,16 +67,23 @@ export default function MakerProducts() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My products" subtitle="Each product links to the processing batch it was made from and gets a public QR material passport." />
+      <PageHeader title="Shop listings" subtitle="List what you made in the public shop: photo, price and details. Every listing gets its own QR material passport automatically." />
+      <Card>
+        <div className="grid gap-4 text-sm sm:grid-cols-3">
+          <div><div className="font-semibold">1 · Pick your material</div><p className="mt-1 text-charcoal-600">Choose sorted fabric from one of your requests or claimed hub stock. The listing is linked to it for good.</p></div>
+          <div><div className="font-semibold">2 · Add photo, price, details</div><p className="mt-1 text-charcoal-600">Priced listings appear in the shop within seconds. Leave the price empty to keep it unlisted.</p></div>
+          <div><div className="font-semibold">3 · Print the QR code</div><p className="mt-1 text-charcoal-600">The QR is made from the product code and opens its public passport: sources, weights and journey. Download or print it for the tag.</p></div>
+        </div>
+      </Card>
       {created && (
-        <Card title="Product created">
+        <Card title="Listing published">
           <div className="flex flex-wrap items-center gap-6">
             <QrCard code={created} />
             <p className="max-w-md text-sm text-charcoal-600">Print or display this QR code with the product. Scanning it opens the public material passport. No account is needed to view it.</p>
           </div>
         </Card>
       )}
-      <Card title="Create a product">
+      <Card title="New listing">
         {batches.isLoading ? <LoadingState /> : !batches.data?.length ? (
           <EmptyState title="No processed material yet">Products can be created once a processor has completed processing for one of your requests.</EmptyState>
         ) : (
@@ -106,15 +114,16 @@ export default function MakerProducts() {
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="block text-sm" />
             </Field></div>
             {error && <div className="sm:col-span-2"><Notice tone="warn">{error}</Notice></div>}
-            <div className="sm:col-span-2"><Button type="submit" loading={isSubmitting}>Create product & QR passport</Button></div>
+            <div className="sm:col-span-2"><Button type="submit" loading={isSubmitting}>Publish listing & QR passport</Button></div>
           </form>
         )}
       </Card>
-      <Card title="Products">
+      <Card title="Your listings">
         {products.isLoading ? <LoadingState /> : (
           <DataTable rows={products.data ?? []} empty="No products yet" columns={[
-            { key: "photo", header: "", render: (p) => p.photo_path ? <img src={uploadUrl(p.photo_path)} alt="" className="h-12 w-12 rounded object-cover" /> : <div className="h-12 w-12 rounded bg-sand-100" /> },
-            { key: "title", header: "Product", render: (p) => <div><div className="font-medium">{p.title}</div><div className="text-xs text-charcoal-500">{label(p.product_type)} · {p.quantity} unit(s)</div></div> },
+            { key: "photo", header: "Photo", render: (p) => <PhotoEditor product={p} /> },
+            { key: "title", header: "Product", render: (p) => <div><div className="font-medium">{p.title}</div><div className="text-xs text-charcoal-500">{label(p.product_type)} · {p.quantity} unit(s)</div>
+              {p.price_inr && p.status === "published" && <Link to={`/shop/${p.code}`} className="text-xs text-forest-700 underline">View in shop</Link>}</div> },
             { key: "code", header: "Code", render: (p) => <span className="font-mono text-xs">{p.code}</span> },
             { key: "material_used_g", header: "Material", render: (p) => grams(p.material_used_g) },
             { key: "processing_code", header: "From", render: (p) => <span className="font-mono text-xs">{p.processing_code}</span> },
@@ -143,5 +152,21 @@ function PriceEditor({ product }: { product: any }) {
         placeholder="Not listed" className="w-20 rounded-md border border-sand-300 px-2 py-1 text-sm" />
       {changed && Number(value) > 0 && <Button type="submit" className="!px-2 !py-1 text-xs" loading={save.isPending}>Save</Button>}
     </form>
+  );
+}
+
+/** Thumbnail with a button to add or replace the product photo at any time. */
+function PhotoEditor({ product }: { product: any }) {
+  const upload = useAction((f: File) => api.upload(`/api/products/${product.code}/photo`, f), { success: "Photo updated" });
+  return (
+    <label className="group relative block h-14 w-14 cursor-pointer" title={product.photo_path ? "Replace photo" : "Add photo"}>
+      {product.photo_path ? <img src={uploadUrl(product.photo_path)} alt="" className="h-14 w-14 rounded-lg object-cover" />
+        : <span className="flex h-14 w-14 items-center justify-center rounded-lg bg-sand-100 text-[11px] text-charcoal-500">Add</span>}
+      <span className="absolute inset-x-0 bottom-0 rounded-b-lg bg-black/60 py-0.5 text-center text-[10px] font-medium text-white">
+        {upload.isPending ? "Uploading…" : product.photo_path ? "Change" : "Upload"}
+      </span>
+      <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label={`Photo for ${product.title}`}
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload.mutate(f); }} />
+    </label>
   );
 }

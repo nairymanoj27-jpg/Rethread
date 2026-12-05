@@ -4,7 +4,7 @@ import { useAction, useGet } from "../../lib/query";
 import { dateTime, rupees } from "../../lib/format";
 
 export default function Sales() {
-  const q = useGet<any[]>("/api/maker/sales", 10000); // new orders appear without reloading
+  const q = useGet<any[]>("/api/maker/sales");
   const ship = useAction((code: string) => api.post(`/api/maker/sales/${code}/ship`), { success: "Marked as shipped" });
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} />;

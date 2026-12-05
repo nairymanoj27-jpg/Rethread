@@ -88,7 +88,7 @@ function EvidenceUpload({ code, stop }: { code: string; stop: any }) {
 
 export default function BatchDetails() {
   const { code = "" } = useParams();
-  const q = useGet<any>(`/api/batches/${code}`, 20000);
+  const q = useGet<any>(`/api/batches/${code}`);
   const finalize = useAction(() => api.post(`/api/batches/${code}/finalize-receiving`),
     { success: (r: any) => `Receiving finalised. Processing batch ${r.processing_code} created.` });
   if (q.isLoading) return <LoadingState />;

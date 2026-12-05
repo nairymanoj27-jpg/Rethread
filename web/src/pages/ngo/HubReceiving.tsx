@@ -4,7 +4,7 @@ import { useGet } from "../../lib/query";
 import { grams } from "../../lib/format";
 
 export default function HubReceiving() {
-  const q = useGet<any[]>("/api/hub/receiving", 15000);
+  const q = useGet<any[]>("/api/hub/receiving");
   return (
     <div className="space-y-4">
       <PageHeader title="Hub receiving" subtitle="Weigh and inspect each collected source as it arrives, then finalise the batch for processing." />
