@@ -1,0 +1,114 @@
+import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useSearchParams } from "react-router-dom";
+import { Button, Card, DataTable, EmptyState, Field, Input, LoadingState, Notice, PageHeader, Select, StatusBadge, Textarea } from "../../components/ui";
+import { QrCard } from "../../components/QrCard";
+import { useToast } from "../../components/Toast";
+import { api, uploadUrl } from "../../lib/api";
+import { useGet } from "../../lib/query";
+import { useQueryClient } from "@tanstack/react-query";
+import { dateOnly, exactGrams, grams, label, PRODUCT_TYPES } from "../../lib/format";
+
+const schema = z.object({
+  processing_code: z.string().min(1, "Choose processed material"),
+  title: z.string().trim().min(2, "Required"),
+  product_type: z.string().min(1),
+  description: z.string().max(2000).optional(),
+  care_instructions: z.string().max(2000).optional(),
+  quantity: z.coerce.number().int().min(1),
+  material_used_g: z.coerce.number().int("Whole grams").min(1, "At least 1 g"),
+});
+type Form = z.infer<typeof schema>;
+
+export default function MakerProducts() {
+  const [params] = useSearchParams();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const batches = useGet<any[]>("/api/maker/processing-batches");
+  const products = useGet<any[]>("/api/maker/products");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [created, setCreated] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const initial = useMemo<Form>(() => ({
+    processing_code: params.get("processing") ?? batches.data?.find((b) => b.remaining_g > 0)?.code ?? "",
+    title: "Patchwork Tote Bag", product_type: "patchwork_bag", description: "Tote bag sewn from recovered cotton offcuts.",
+    care_instructions: "Hand wash cold. Dry flat.", quantity: 1, material_used_g: 1000,
+  }), [params, batches.data]);
+  const { register, handleSubmit, watch, reset, formState: { errors, isSubmitting } } = useForm<Form>({
+    resolver: zodResolver(schema), values: initial,
+  });
+  const selected = batches.data?.find((b) => b.code === watch("processing_code"));
+
+  const submit = async (f: Form) => {
+    setError(null);
+    try {
+      const res = await api.post<{ code: string }>("/api/products", { ...f, publish: true });
+      if (photo) await api.upload(`/api/products/${res.code}/photo`, photo);
+      setCreated(res.code);
+      toast("success", `Product ${res.code} created with its QR passport`);
+      qc.invalidateQueries();
+      reset();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="My products" subtitle="Each product links to the processing batch it was made from and gets a public QR material passport." />
+      {created && (
+        <Card title="Product created">
+          <div className="flex flex-wrap items-center gap-6">
+            <QrCard code={created} />
+            <p className="max-w-md text-sm text-slate-600">Print or display this QR code with the product. Scanning it opens the public material passport. No account is needed to view it.</p>
+          </div>
+        </Card>
+      )}
+      <Card title="Create a product">
+        {batches.isLoading ? <LoadingState /> : !batches.data?.length ? (
+          <EmptyState title="No processed material yet">Products can be created once a processor has completed processing for one of your requests.</EmptyState>
+        ) : (
+          <form onSubmit={handleSubmit(submit)} className="grid gap-4 sm:grid-cols-2" noValidate>
+            <div className="sm:col-span-2">
+              <Field label="Processed material" required error={errors.processing_code?.message}>
+                <select className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("processing_code")}>
+                  {batches.data.map((b) => <option key={b.code} value={b.code}>{b.code} · {b.title} · {exactGrams(b.remaining_g)} usable remaining</option>)}
+                </select>
+              </Field>
+              {selected && <p className="mt-1 text-xs text-slate-500">Usable {exactGrams(selected.usable_g)}, rejected {exactGrams(selected.rejected_g)}; {exactGrams(selected.remaining_g)} not yet used by products.</p>}
+            </div>
+            <Field label="Title" required error={errors.title?.message}><Input {...register("title")} /></Field>
+            <Field label="Product type" required><Select options={PRODUCT_TYPES} {...register("product_type")} /></Field>
+            <div className="sm:col-span-2"><Field label="Description"><Textarea {...register("description")} /></Field></div>
+            <div className="sm:col-span-2"><Field label="Care instructions"><Textarea rows={2} {...register("care_instructions")} /></Field></div>
+            <Field label="Quantity (units)" error={errors.quantity?.message}><Input type="number" min={1} {...register("quantity")} /></Field>
+            <Field label="Material used (grams)" required error={errors.material_used_g?.message} hint={selected ? `Max ${exactGrams(selected.remaining_g)}` : undefined}>
+              <Input type="number" min={1} {...register("material_used_g")} />
+            </Field>
+            <div className="sm:col-span-2"><Field label="Product photo (JPEG/PNG/WebP, max 5 MB)">
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="block text-sm" />
+            </Field></div>
+            {error && <div className="sm:col-span-2"><Notice tone="warn">{error}</Notice></div>}
+            <div className="sm:col-span-2"><Button type="submit" loading={isSubmitting}>Create product & QR passport</Button></div>
+          </form>
+        )}
+      </Card>
+      <Card title="Products">
+        {products.isLoading ? <LoadingState /> : (
+          <DataTable rows={products.data ?? []} empty="No products yet" columns={[
+            { key: "photo", header: "", render: (p) => p.photo_path ? <img src={uploadUrl(p.photo_path)} alt="" className="h-12 w-12 rounded object-cover" /> : <div className="h-12 w-12 rounded bg-slate-100" /> },
+            { key: "title", header: "Product", render: (p) => <div><div className="font-medium">{p.title}</div><div className="text-xs text-slate-500">{label(p.product_type)} · {p.quantity} unit(s)</div></div> },
+            { key: "code", header: "Code", render: (p) => <span className="font-mono text-xs">{p.code}</span> },
+            { key: "material_used_g", header: "Material", render: (p) => grams(p.material_used_g) },
+            { key: "processing_code", header: "From", render: (p) => <span className="font-mono text-xs">{p.processing_code}</span> },
+            { key: "status", header: "Status", render: (p) => <StatusBadge status={p.status} /> },
+            { key: "created_at", header: "Created", render: (p) => dateOnly(p.created_at) },
+            { key: "qr", header: "QR", render: (p) => <QrCard code={p.code} compact /> },
+          ]} />
+        )}
+      </Card>
+    </div>
+  );
+}

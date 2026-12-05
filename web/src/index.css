@@ -1,0 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { scroll-behavior: smooth; }
+.leaflet-container { font-family: inherit; z-index: 0; }
+.leaflet-tooltip-pane .leaflet-tooltip.\!bg-transparent::before { display: none; }
