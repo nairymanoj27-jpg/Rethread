@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button, Card, DataTable, DemoBadge, ErrorState, Input, LoadingState, PageHeader, Select, StatusBadge } from "../../components/ui";
 import { api } from "../../lib/api";
-import { useAction, useGet } from "../../lib/query";
+import { useAction, LIVE, useGet } from "../../lib/query";
 import { dateOnly, label } from "../../lib/format";
 
 const ROLES = ["seller", "maker", "ngo", "collector", "processor", "admin"];
@@ -33,7 +33,7 @@ export default function AdminUsers() {
   const qs = new URLSearchParams();
   if (role) qs.set("role", role);
   if (search) qs.set("q", search);
-  const q = useGet<any[]>(`/api/admin/users${qs.toString() ? `?${qs}` : ""}`);
+  const q = useGet<any[]>(`/api/admin/users${qs.toString() ? `?${qs}` : ""}`, LIVE);
   const setStatus = useAction((v: { id: string; action: "suspend" | "reactivate" }) => api.post(`/api/admin/users/${v.id}/${v.action}`),
     { success: (r: any) => `${r.username} is now ${r.status}` });
   return (

@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 from . import db
 from .config import settings
-from .routers import admin, auth, batches, lots, passport, processing, products, requests, users
+from .routers import admin, auth, batches, lots, passport, processing, products, requests, shop, users
 
 log = logging.getLogger("rethread")
 
@@ -64,5 +64,5 @@ def health():
 
 
 for r in (auth.router, users.router, lots.router, requests.router, batches.router, processing.router,
-          products.router, passport.router, admin.router):
+          products.router, passport.router, shop.router, admin.router):
     app.include_router(r)

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AppLayout, PublicLayout } from "./components/Layout";
 import { LoadingState } from "./components/ui";
@@ -6,6 +6,14 @@ import { hasRole, homePath, isPendingOrg, useAuth, type Role } from "./lib/auth"
 
 import Landing from "./pages/Landing";
 import Impact from "./pages/Impact";
+import Shop from "./pages/shop/Shop";
+import ShopProduct from "./pages/shop/ShopProduct";
+import Cart from "./pages/shop/Cart";
+import Checkout from "./pages/shop/Checkout";
+import Pay from "./pages/shop/Pay";
+import OrderConfirmation from "./pages/shop/OrderConfirmation";
+import Sales from "./pages/maker/Sales";
+import AdminOrders from "./pages/admin/Orders";
 import Privacy from "./pages/Privacy";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -14,7 +22,6 @@ import History from "./pages/History";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
-import ProductList from "./pages/products/ProductList";
 import ProductDetails from "./pages/products/ProductDetails";
 import Passport from "./pages/passport/Passport";
 
@@ -74,15 +81,31 @@ function Home() {
   return <PublicLayout><Landing /></PublicLayout>;
 }
 
+/** New pages start at the top (the router keeps the previous scroll position otherwise). */
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  return null;
+}
+
 export default function App() {
   const g = (roles: Role[] | undefined, el: ReactNode) => <Guard roles={roles}>{el}</Guard>;
   return (
+    <>
+    <ScrollToTop />
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/about" element={<PublicLayout><Landing /></PublicLayout>} />
       <Route path="/login" element={<PublicLayout><Login /></PublicLayout>} />
       <Route path="/register" element={<PublicLayout><Register /></PublicLayout>} />
-      <Route path="/products" element={<PublicLayout><ProductList /></PublicLayout>} />
+      <Route path="/shop" element={<PublicLayout><Shop /></PublicLayout>} />
+      <Route path="/shop/:code" element={<PublicLayout><ShopProduct /></PublicLayout>} />
+      <Route path="/cart" element={<PublicLayout><Cart /></PublicLayout>} />
+      <Route path="/checkout" element={<PublicLayout><Checkout /></PublicLayout>} />
+      <Route path="/pay/:code" element={<PublicLayout><Pay /></PublicLayout>} />
+      <Route path="/order/:code" element={<PublicLayout><OrderConfirmation /></PublicLayout>} />
+      {/* Old showcase URLs: unpriced products still have a public detail page. */}
+      <Route path="/products" element={<Navigate to="/shop" replace />} />
       <Route path="/products/:code" element={<PublicLayout><ProductDetails /></PublicLayout>} />
       <Route path="/p/:code" element={<PublicLayout><Passport /></PublicLayout>} />
       <Route path="/impact" element={<PublicLayout><Impact /></PublicLayout>} />
@@ -105,6 +128,7 @@ export default function App() {
       <Route path="/maker/requests/:code" element={g(["maker"], <RequestDetails />)} />
       <Route path="/maker/tracking" element={g(["maker"], <Tracking />)} />
       <Route path="/maker/products" element={g(["maker"], <MakerProducts />)} />
+      <Route path="/maker/sales" element={g(["maker"], <Sales />)} />
 
       <Route path="/ngo" element={g(["ngo", "processor"], <NgoDashboard />)} />
       <Route path="/ngo/organisation" element={g(["ngo", "collector", "processor"], <Organisation />)} />
@@ -128,10 +152,12 @@ export default function App() {
       <Route path="/admin/batches" element={g(["admin"], <AdminBatches />)} />
       <Route path="/admin/processing" element={g(["admin"], <AdminProcessing />)} />
       <Route path="/admin/products" element={g(["admin"], <AdminProducts />)} />
+      <Route path="/admin/orders" element={g(["admin"], <AdminOrders />)} />
       <Route path="/admin/audit" element={g(["admin"], <AdminAudit />)} />
       <Route path="/admin/demo" element={g(["admin"], <AdminDemo />)} />
 
       <Route path="*" element={<PublicLayout><NotFound /></PublicLayout>} />
     </Routes>
+    </>
   );
 }

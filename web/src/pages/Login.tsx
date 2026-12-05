@@ -15,17 +15,18 @@ const schema = z.object({
 });
 type Form = z.infer<typeof schema>;
 
-/** Presentation for each of the seven demo accounts. */
+/** Presentation for each of the eight demo accounts. */
 const DEMO: Record<string, { title: string; text: string; icon: ReactNode; tone: string }> = {
   admin: { title: "Admin", text: "Platform control panel, approvals, network map", icon: <I.IconShield />, tone: "bg-charcoal-800 text-white" },
   tailor: { title: "Tailor", text: "Small-scale supplier listing shop offcuts", icon: <I.IconScissors />, tone: "bg-clay-100 text-clay-600" },
   household: { title: "Household", text: "Lists fabric scraps from home", icon: <I.IconHouse />, tone: "bg-amber-50 text-amber-700" },
   ngo1: { title: "NGO 1", text: "Collection partner: runs the hub and processes material", icon: <I.IconBuilding />, tone: "bg-forest-100 text-forest-800" },
   ngo2: { title: "NGO 2", text: "Upcycling NGO: requests material and makes products", icon: <I.IconHeart />, tone: "bg-sage-100 text-sage-700" },
+  ngo3: { title: "NGO 3", text: "Rehabilitation centre: trainees make products sold in the shop", icon: <I.IconTag />, tone: "bg-amber-50 text-amber-800" },
   collector1: { title: "Collector 1", text: "Large capacity, near the hub", icon: <I.IconTruck />, tone: "bg-sky-50 text-sky-700" },
   collector2: { title: "Collector 2", text: "Small capacity, west side", icon: <I.IconTruck />, tone: "bg-violet-50 text-violet-700" },
 };
-const ORDER = ["admin", "tailor", "household", "ngo1", "ngo2", "collector1", "collector2"];
+const ORDER = ["admin", "tailor", "household", "ngo1", "ngo2", "ngo3", "collector1", "collector2"];
 
 export default function Login() {
   const { login, acceptToken } = useAuth();

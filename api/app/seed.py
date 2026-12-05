@@ -23,7 +23,7 @@ from .security import hash_password, load_user
 
 DEMO_PASSWORD = "demo1234"
 NS = uuid.UUID("5d9f0b8e-2f1c-4c56-9a43-7e1d2b6c0a11")
-TABLES = ("audit_log, inventory_events, products, processing_inputs, processing_batches, collection_stops, "
+TABLES = ("audit_log, inventory_events, order_items, orders, products, processing_inputs, processing_batches, collection_stops, "
           "collection_batches, allocations, material_requests, material_lots, collectors, hubs, maker_profiles, "
           "seller_profiles, user_roles, users, organisations")
 
@@ -40,11 +40,12 @@ def uid(name: str) -> uuid.UUID:
     return uuid.uuid5(NS, name)
 
 
-HUB = {"name": "Demo Hub Ã¢â‚¬â€œ Vijayanagar (fictional)", "lat": 12.9716, "lng": 77.5330, "locality": "Vijayanagar"}
+HUB = {"name": "Demo Hub – Vijayanagar (fictional)", "lat": 12.9716, "lng": 77.5330, "locality": "Vijayanagar"}
 
-# Exactly seven demo accounts:
+# Eight demo accounts:
 #   admin, tailor, household, ngo1 (collection partner + hub + processor),
-#   ngo2 (upcycling NGO acting as the buyer/maker), collector1, collector2.
+#   ngo2 (upcycling NGO acting as the buyer/maker), ngo3 (rehabilitation centre
+#   whose trainees make products for the marketplace), collector1, collector2.
 SELLERS = [
     # username, display name, category, locality, address, lat, lng
     ("household", "Asha (Demo household)", "household", "Rajajinagar",
@@ -121,7 +122,7 @@ def reset_and_seed(conn: psycopg.Connection) -> dict:
             (user_id, category, locality, address, lat, lng),
         )
     # NGO 1 coordinates collection, runs the hub and processes material.
-    _user(conn, "ngo1", "Nandini Ã‚Â· Demo Hub Collective (NGO 1)", ["ngo", "processor"], org_id=org,
+    _user(conn, "ngo1", "Nandini · Demo Hub Collective (NGO 1)", ["ngo", "processor"], org_id=org,
           phone="+91-90000-00101")
     # NGO 2 is an upcycling NGO: it requests material and makes products.
     ngo2 = _user(conn, "ngo2", "GreenStitch Upcycling (Demo NGO 2)", ["maker"], phone="+91-90000-00300")
@@ -131,6 +132,13 @@ def reset_and_seed(conn: psycopg.Connection) -> dict:
                'Vijayanagar', %s, %s)""",
         (ngo2, ["patchwork bags", "pouches", "hair accessories"], ["cotton", "denim"]),
     )
+    ngo3 = _user(conn, "ngo3", "Navachetana Rehabilitation Centre (Demo NGO 3)", ["maker"], phone="+91-90000-00400")
+    conn.execute(
+        """INSERT INTO maker_profiles (user_id, maker_type, organisation_name, locality, product_interests,
+               preferred_fabrics) VALUES (%s, 'ngo', 'Navachetana Rehabilitation Centre (fictional NGO 3)',
+               'Kengeri', %s, %s)""",
+        (ngo3, ["handmade clothing", "bags", "accessories"], ["cotton", "silk"]),
+    )
     for username, name, lat, lng, cap, stops, available in COLLECTORS:
         user_id = _user(conn, username, name, ["collector"], org_id=org, phone="+91-90000-00110")
         conn.execute(
@@ -138,6 +146,11 @@ def reset_and_seed(conn: psycopg.Connection) -> dict:
                    is_available, vehicle, is_demo) VALUES (%s, %s, %s, %s, %s, %s, %s, 'Demo cargo e-bike', true)""",
             (user_id, org, lat, lng, cap, stops, available),
         )
+
+    # --- Marketplace history ---------------------------------------------------
+    # Run BEFORE the live-demo lots are listed, so these journeys can only use
+    # their own lots (each request takes its lots completely).
+    shop_products = [_seed_journey(conn, rng, j) for j in SHOP_JOURNEYS]
 
     # --- Lots -----------------------------------------------------------------
     from .routers.lots import insert_lot
@@ -151,24 +164,96 @@ def reset_and_seed(conn: psycopg.Connection) -> dict:
 
     journey = _seed_completed_journey(conn, rng)
     return {"users": conn.execute("SELECT count(*) AS n FROM users").fetchone()["n"],
-            "lots": len(lot_codes), "demo_product": journey}
+            "lots": len(lot_codes), "demo_product": journey,
+            "shop_products": sum(len(p) for p in shop_products) + 2}
 
 
-def _seed_completed_journey(conn: psycopg.Connection, rng: random.Random) -> str:
-    """A finished denim journey so product browsing and the passport have content
-    before the live demo, and as a fallback if the live demo is interrupted."""
+# Marketplace catalogue. Each journey lists its own lots, runs the full pipeline
+# (reserve -> collect -> hub -> processing) and turns the usable material into
+# priced products, so every shop item has a genuine material passport.
+#   lots: (seller, colour, format, grams); products: material_used_g covers all units.
+DENIM_JOURNEY = {
+    "maker": "ngo2", "title": "Denim pouch batch (demo history)", "use": "Patchwork denim pouches",
+    "fabric": "denim", "required_g": 2500, "lots": [], "days_ago": 6,
+    "products": [
+        dict(title="Patchwork Denim Pouch (demo)", type="pouch", qty=6, grams=900, price=349, photo="denim-pouch",
+             desc="Zip pouch made from recovered denim offcuts. Demonstration product.",
+             care="Hand wash cold, dry flat.", note="Stitched by the GreenStitch upcycling team."),
+        dict(title="Denim Patchwork Laptop Sleeve", type="patchwork_bag", qty=4, grams=1000, price=899,
+             photo="denim-sleeve", desc="Padded 14-inch laptop sleeve pieced from blue and navy denim offcuts.",
+             care="Spot clean.", note="Stitched by the GreenStitch upcycling team."),
+    ],
+}
+NAVACHETANA_TAILORING = "Made by trainees of Navachetana's tailoring livelihood programme."
+NAVACHETANA_ACCESSORIES = "Made by trainees of Navachetana's accessories workshop."
+GREENSTITCH = "Stitched by the GreenStitch upcycling team."
+SHOP_JOURNEYS = [
+    {"maker": "ngo3", "title": "Cotton for livelihood workshop", "use": "Handmade clothing and bags",
+     "fabric": "cotton", "days_ago": 12,
+     "lots": [("household", "yellow", "large_patch", 2500), ("tailor", "printed", "medium_patch", 2500)],
+     "products": [
+         dict(title="Hand-stitched Patchwork Kurta", type="clothing", qty=5, grams=1500, price=1450, photo="kurta",
+              desc="Straight-cut cotton kurta with a patchwork yoke, in sizes S to XL.",
+              care="Machine wash gentle, cold. Dry in shade.", note=NAVACHETANA_TAILORING),
+         dict(title="Patchwork Cotton Jhola Bag", type="patchwork_bag", qty=10, grams=1200, price=549, photo="jhola",
+              desc="Roomy shoulder jhola with an inner pocket, pieced from printed cotton.",
+              care="Hand wash cold.", note=NAVACHETANA_TAILORING),
+         dict(title="Kids Patchwork Frock", type="clothing", qty=6, grams=900, price=799, photo="frock",
+              desc="Soft cotton frock for ages 3 to 6, with a patchwork hem.",
+              care="Machine wash gentle, cold.", note=NAVACHETANA_TAILORING),
+         dict(title="Quilted Table Runner", type="home_decor", qty=4, grams=600, price=699, photo="runner",
+              desc="Hand-quilted 150 cm table runner in yellow and printed cotton.",
+              care="Hand wash cold, iron on low.", note=NAVACHETANA_TAILORING),
+     ]},
+    {"maker": "ngo3", "title": "Silk scraps for accessories", "use": "Hair accessories and jewellery",
+     "fabric": "silk", "days_ago": 10,
+     "lots": [("tailor", "red", "trim", 900), ("household", "pink", "small_patch", 600)],
+     "products": [
+         dict(title="Silk Scrunchie Set (3)", type="hair_accessory", qty=15, grams=450, price=249, photo="scrunchies",
+              desc="Three gentle-hold scrunchies made from saree silk offcuts.",
+              care="Hand wash cold.", note=NAVACHETANA_ACCESSORIES),
+         dict(title="Fabric-bead Jhumka Earrings", type="fabric_jewellery", qty=20, grams=300, price=199,
+              photo="jhumka", desc="Lightweight jhumkas wrapped in silk, on hypoallergenic hooks.",
+              care="Keep dry.", note=NAVACHETANA_ACCESSORIES),
+         dict(title="Silk Patchwork Potli Purse", type="purse", qty=8, grams=400, price=399, photo="potli",
+              desc="Drawstring potli for festivals and weddings, lined with cotton.",
+              care="Dry clean or gentle hand wash.", note=NAVACHETANA_ACCESSORIES),
+     ]},
+    {"maker": "ngo2", "title": "Linen for home goods", "use": "Cushion covers and kitchen linen",
+     "fabric": "linen", "days_ago": 8,
+     "lots": [("household", "beige", "large_patch", 1800), ("tailor", "grey", "medium_patch", 1700)],
+     "products": [
+         dict(title="Linen Patchwork Cushion Cover", type="home_decor", qty=8, grams=1200, price=649, photo="cushion",
+              desc="16 x 16 inch cushion cover with a hidden zip, in beige and grey linen.",
+              care="Machine wash cold, inside out.", note=GREENSTITCH),
+         dict(title="Linen Kitchen Apron", type="clothing", qty=5, grams=1000, price=899, photo="apron",
+              desc="Full-length apron with two pockets and adjustable neck strap.",
+              care="Machine wash warm.", note=GREENSTITCH),
+         dict(title="Linen Coaster Set (6)", type="home_decor", qty=10, grams=600, price=299, photo="coasters",
+              desc="Six double-layer coasters, absorbent and washable.",
+              care="Machine wash warm.", note=GREENSTITCH),
+     ]},
+]
+
+
+def _seed_journey(conn: psycopg.Connection, rng: random.Random, j: dict) -> list[str]:
+    """Drive one request through the real services and publish its products."""
+    from .routers.lots import insert_lot
     from .routers.requests import insert_request, schedule_if_ready
     from .services import collection, processing
     from .services.allocation import allocate_request
     from .services.products import create_product
 
-    maker = load_user(conn, uid("ngo2"))
-    hub_staff = load_user(conn, uid("ngo1"))
-    processor = load_user(conn, uid("ngo1"))
+    for seller, colour, fmt, grams in j["lots"]:
+        body = LotCreate(fabric_family=j["fabric"], colour=colour, format=fmt, condition="clean_dry", estimated_g=grams,
+                         notes="Used by a completed marketplace journey (demo history)")
+        insert_lot(conn, uid(seller), body, uid(seller), code=new_code("LOT", rng), is_demo=True)
 
+    maker = load_user(conn, uid(j["maker"]))
+    hub_staff = load_user(conn, uid("ngo1"))  # NGO 1 runs the hub and processes material
     req = insert_request(conn, maker.id, RequestCreate(
-        title="Denim pouch batch (demo history)", intended_use="Patchwork denim pouches",
-        preferred_fabric="denim", required_g=2500, acceptable_conditions=["clean_dry"]),
+        title=j["title"], intended_use=j["use"], preferred_fabric=j["fabric"],
+        required_g=j.get("required_g") or sum(lot[3] for lot in j["lots"]), acceptable_conditions=["clean_dry"]),
         code=new_code("REQ", rng), is_demo=True)
     allocate_request(conn, req["code"], maker)
     sched = schedule_if_ready(conn, req["code"], maker)
@@ -196,25 +281,40 @@ def _seed_completed_journey(conn: psycopg.Connection, rng: random.Random) -> str
         rejected, loss = 120, 30
         inputs.append(ProcessingInputBody(input_id=str(row["id"]), usable_g=row["input_g"] - rejected - loss,
                                           rejected_g=rejected, loss_g=loss, rejection_reasons=["too_small"],
-                                          verified_fabric="denim"))
-    processing.complete_processing(conn, pb["code"], processor, inputs, "Demo history: trimmed seams and hems")
-    product = create_product(conn, maker, ProductCreate(
-        processing_code=pb["code"], title="Patchwork Denim Pouch (demo)", product_type="pouch",
-        description="Zip pouch made from recovered denim offcuts. Demonstration product.",
-        care_instructions="Hand wash cold, dry flat.", quantity=6, material_used_g=900),
-        code=new_code("PDB", rng), is_demo=True)
-    # Spread the historical milestones over the past week so the passport timeline reads naturally.
+                                          verified_fabric=j["fabric"]))
+    processing.complete_processing(conn, pb["code"], hub_staff, inputs, "Demo history: trimmed seams and hems")
+
+    codes = []
+    for p in j["products"]:
+        product = create_product(conn, maker, ProductCreate(
+            processing_code=pb["code"], title=p["title"], product_type=p["type"], description=p["desc"],
+            care_instructions=p["care"], quantity=p["qty"], material_used_g=p["grams"], price_inr=p["price"],
+            artisan_note=p["note"]), code=new_code("PDB", rng), is_demo=True)
+        conn.execute("UPDATE products SET photo_path = %s WHERE code = %s", (f"demo/{p['photo']}.svg", product["code"]))
+        codes.append(product["code"])
+
+    # Spread the historical milestones over the past days so passport timelines read naturally.
+    d = j["days_ago"]
     conn.execute(
-        """UPDATE collection_batches SET created_at = now() - interval '6 days', assigned_at = now() - interval '6 days',
-               collected_at = now() - interval '5 days', received_at = now() - interval '5 days',
-               completed_at = now() - interval '3 days' WHERE id = %s""", (batch["id"],))
+        """UPDATE collection_batches SET created_at = now() - make_interval(days => %s),
+               assigned_at = now() - make_interval(days => %s), collected_at = now() - make_interval(days => %s),
+               received_at = now() - make_interval(days => %s), completed_at = now() - make_interval(days => %s)
+           WHERE id = %s""", (d, d, d - 1, d - 1, d - 3, batch["id"]))
     conn.execute(
-        """UPDATE processing_batches SET created_at = now() - interval '5 days', started_at = now() - interval '4 days',
-               completed_at = now() - interval '3 days' WHERE id = %s""", (pb["id"],))
-    conn.execute("UPDATE products SET created_at = now() - interval '2 days', published_at = now() - interval '2 days' "
-                 "WHERE code = %s", (product["code"],))
-    conn.execute("UPDATE material_requests SET created_at = now() - interval '7 days' WHERE id = %s", (req["id"],))
-    return product["code"]
+        """UPDATE processing_batches SET created_at = now() - make_interval(days => %s),
+               started_at = now() - make_interval(days => %s), completed_at = now() - make_interval(days => %s)
+           WHERE id = %s""", (d - 1, d - 2, d - 3, pb["id"]))
+    conn.execute("UPDATE products SET created_at = now() - make_interval(days => %s), "
+                 "published_at = now() - make_interval(days => %s) WHERE code = ANY(%s)", (d - 4, d - 4, codes))
+    conn.execute("UPDATE material_requests SET created_at = now() - make_interval(days => %s) WHERE id = %s",
+                 (d + 1, req["id"]))
+    return codes
+
+
+def _seed_completed_journey(conn: psycopg.Connection, rng: random.Random) -> str:
+    """The finished denim journey from the live-demo lots: product browsing and the
+    passport have content before the demo, and it is the fallback if the demo is interrupted."""
+    return _seed_journey(conn, rng, DENIM_JOURNEY)[0]
 
 
 def main() -> None:

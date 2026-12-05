@@ -63,11 +63,11 @@ def main() -> None:
         c.call("POST", "/api/admin/demo/reset", "admin", {"confirm": "RESET"})
         step("demo data reset")
 
-    for user, home in [("household", "/api/seller/summary"), ("tailor", "/api/seller/summary"), ("ngo2", "/api/maker/summary"),
+    for user, home in [("household", "/api/seller/summary"), ("tailor", "/api/seller/summary"), ("ngo2", "/api/maker/summary"), ("ngo3", "/api/maker/summary"),
                        ("ngo1", "/api/ngo/summary"), ("collector1", "/api/batches"), ("collector2", "/api/batches"),
                        ("ngo1", "/api/processing"), ("admin", "/api/admin/overview")]:
         c.call("GET", home, user)
-    step("all seven demo accounts log in and reach their dashboards")
+    step("all eight demo accounts log in and reach their dashboards")
     c.call("GET", "/api/admin/overview", "ngo2", expect=403)
     step("maker blocked from admin API (403)")
 

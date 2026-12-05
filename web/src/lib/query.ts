@@ -2,6 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { useToast } from "../components/Toast";
 
+/** Refresh interval for admin and dashboard lists, so changes made by other users show up without a reload. */
+export const LIVE = 8000;
+
 /** GET with caching. Pass null to skip. */
 export function useGet<T = any>(url: string | null, refetchInterval?: number) {
   return useQuery<T>({

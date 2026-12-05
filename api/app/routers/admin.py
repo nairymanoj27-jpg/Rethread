@@ -52,6 +52,12 @@ def overview(user: CurrentUser = Depends(require_admin), conn=Depends(get_conn))
     processing = {r["status"]: r["n"] for r in conn.execute(
         "SELECT status, count(*)::int AS n FROM processing_batches GROUP BY status").fetchall()}
     products = conn.execute("SELECT count(*)::int AS n FROM products").fetchone()["n"]
+    orders = conn.execute(
+        """SELECT count(*) FILTER (WHERE status <> 'cancelled')::int AS total,
+                  count(*) FILTER (WHERE status = 'placed')::int AS to_ship,
+                  COALESCE(sum(total_inr) FILTER (WHERE payment_status = 'paid' OR status IN ('shipped','delivered')), 0)::int
+                    AS revenue_inr
+           FROM orders""").fetchone()
     by_fabric = conn.execute(
         """SELECT fabric_family, COALESCE(sum(available_g), 0)::int AS available_g, COALESCE(sum(allocated_g), 0)::int AS allocated_g
            FROM material_lots WHERE status <> 'withdrawn' GROUP BY fabric_family ORDER BY 2 DESC""").fetchall()
@@ -63,6 +69,7 @@ def overview(user: CurrentUser = Depends(require_admin), conn=Depends(get_conn))
         "batches": batches,
         "processing": processing,
         "products": products,
+        "orders": orders,
         "weights": recorded_totals(conn),
         "available_by_fabric": by_fabric,
         "reconciliation_ok": inventory_reconciliation(conn)["ok"],
@@ -338,6 +345,19 @@ def all_products(user: CurrentUser = Depends(require_admin), conn=Depends(get_co
 def product_status(code: str, body: ProductStatusBody, user: CurrentUser = Depends(require_admin),
                    conn=Depends(get_conn)):
     return set_product_status(conn, user, code, body.status)
+
+
+@router.get("/orders")
+def all_orders(user: CurrentUser = Depends(require_admin), conn=Depends(get_conn)):
+    return conn.execute(
+        """SELECT o.code, o.status, o.payment_method, o.payment_status, o.total_inr, o.buyer_name, o.city,
+                  o.pincode, o.created_at, o.paid_at, o.is_demo,
+                  json_agg(json_build_object('title', p.title, 'quantity', oi.quantity,
+                           'maker', COALESCE(mp.organisation_name, 'Independent maker'),
+                           'shipped', oi.shipped_at IS NOT NULL) ORDER BY p.title) AS items
+           FROM orders o JOIN order_items oi ON oi.order_id = o.id JOIN products p ON p.id = oi.product_id
+           LEFT JOIN maker_profiles mp ON mp.user_id = oi.maker_id
+           GROUP BY o.id ORDER BY o.created_at DESC""").fetchall()
 
 
 @router.get("/audit")

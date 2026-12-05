@@ -77,4 +77,6 @@ export const api = {
   },
 };
 
-export const uploadUrl = (name?: string | null) => (name ? `/api/uploads/${name}` : undefined);
+// Seeded marketplace products use bundled illustrations (web/public/demo); uploads come from the API.
+export const uploadUrl = (name?: string | null) =>
+  !name ? undefined : name.startsWith("demo/") ? `/${name}` : `/api/uploads/${name}`;

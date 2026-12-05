@@ -137,7 +137,8 @@ const STATUS_TONE: Record<string, string> = {
   open: "grey", pending: "grey", draft: "grey",
   proposed: "amber", partially_matched: "amber", partially_fulfilled: "amber", skipped: "amber",
   withdrawn: "muted", archived: "muted", cancelled: "muted", released: "muted", expired: "muted",
-  rejected: "red", suspended: "red", confirmed: "green",
+  rejected: "red", suspended: "red", confirmed: "green", paid: "green", placed: "blue", shipped: "solid", delivered: "solid",
+  awaiting_payment: "amber", payment_pending: "amber", cash_on_delivery: "violet",
 };
 const TONE_CLS: Record<string, string> = {
   green: "bg-forest-50 text-forest-700 ring-forest-200 [--dot:theme(colors.forest.500)]",

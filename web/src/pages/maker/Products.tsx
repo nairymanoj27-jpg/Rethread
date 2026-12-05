@@ -7,9 +7,9 @@ import { Button, Card, DataTable, EmptyState, Field, Input, LoadingState, Notice
 import { QrCard } from "../../components/QrCard";
 import { useToast } from "../../components/Toast";
 import { api, uploadUrl } from "../../lib/api";
-import { useGet } from "../../lib/query";
+import { useAction, useGet } from "../../lib/query";
 import { useQueryClient } from "@tanstack/react-query";
-import { dateOnly, exactGrams, grams, label, PRODUCT_TYPES } from "../../lib/format";
+import { dateOnly, exactGrams, grams, label, PRODUCT_TYPES, rupees } from "../../lib/format";
 
 const schema = z.object({
   processing_code: z.string().min(1, "Choose processed material"),
@@ -19,6 +19,8 @@ const schema = z.object({
   care_instructions: z.string().max(2000).optional(),
   quantity: z.coerce.number().int().min(1),
   material_used_g: z.coerce.number().int("Whole grams").min(1, "At least 1 g"),
+  price_inr: z.union([z.literal(""), z.coerce.number().int("Whole rupees").min(1).max(100000)]).optional(),
+  artisan_note: z.string().max(2000).optional(),
 });
 type Form = z.infer<typeof schema>;
 
@@ -34,7 +36,7 @@ export default function MakerProducts() {
   const initial = useMemo<Form>(() => ({
     processing_code: params.get("processing") ?? batches.data?.find((b) => b.remaining_g > 0)?.code ?? "",
     title: "Patchwork Tote Bag", product_type: "patchwork_bag", description: "Tote bag sewn from recovered cotton offcuts.",
-    care_instructions: "Hand wash cold. Dry flat.", quantity: 1, material_used_g: 1000,
+    care_instructions: "Hand wash cold. Dry flat.", quantity: 1, material_used_g: 1000, price_inr: 499, artisan_note: "",
   }), [params, batches.data]);
   const { register, handleSubmit, watch, reset, formState: { errors, isSubmitting } } = useForm<Form>({
     resolver: zodResolver(schema), values: initial,
@@ -45,7 +47,7 @@ export default function MakerProducts() {
     setError(null);
     let res: { code: string };
     try {
-      res = await api.post<{ code: string }>("/api/products", { ...f, publish: true });
+      res = await api.post<{ code: string }>("/api/products", { ...f, price_inr: f.price_inr || undefined, publish: true });
     } catch (e) {
       setError((e as Error).message);
       return;
@@ -94,6 +96,12 @@ export default function MakerProducts() {
             <Field label="Material used (grams)" required error={errors.material_used_g?.message} hint={selected ? `Max ${exactGrams(selected.remaining_g)}` : undefined}>
               <Input type="number" min={1} {...register("material_used_g")} />
             </Field>
+            <Field label="Price per unit (₹)" error={errors.price_inr?.message} hint="Leave empty to keep it out of the shop for now">
+              <Input type="number" min={1} {...register("price_inr")} />
+            </Field>
+            <Field label="Made by (shown in the shop)" hint="e.g. Made by trainees of our tailoring programme">
+              <Input {...register("artisan_note")} />
+            </Field>
             <div className="sm:col-span-2"><Field label="Product photo (JPEG/PNG/WebP, max 5 MB)">
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="block text-sm" />
             </Field></div>
@@ -110,6 +118,8 @@ export default function MakerProducts() {
             { key: "code", header: "Code", render: (p) => <span className="font-mono text-xs">{p.code}</span> },
             { key: "material_used_g", header: "Material", render: (p) => grams(p.material_used_g) },
             { key: "processing_code", header: "From", render: (p) => <span className="font-mono text-xs">{p.processing_code}</span> },
+            { key: "price", header: "Shop price", render: (p) => <PriceEditor product={p} /> },
+            { key: "sold", header: "Sold", render: (p) => `${p.units_sold} / ${p.quantity}` },
             { key: "status", header: "Status", render: (p) => <StatusBadge status={p.status} /> },
             { key: "created_at", header: "Created", render: (p) => dateOnly(p.created_at) },
             { key: "qr", header: "QR", render: (p) => <QrCard code={p.code} compact /> },
@@ -117,5 +127,21 @@ export default function MakerProducts() {
         )}
       </Card>
     </div>
+  );
+}
+
+/** Set or change the shop price inline; an unpriced product is not listed in the shop. */
+function PriceEditor({ product }: { product: any }) {
+  const [value, setValue] = useState<string>(product.price_inr ? String(product.price_inr) : "");
+  const save = useAction(() => api.patch(`/api/products/${product.code}/listing`, { price_inr: Number(value) }),
+    { success: `${product.title} is listed in the shop at ${rupees(Number(value))}` });
+  const changed = value !== (product.price_inr ? String(product.price_inr) : "");
+  return (
+    <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); if (Number(value) > 0) save.mutate(); }}>
+      <span className="text-charcoal-400">₹</span>
+      <input type="number" min={1} value={value} onChange={(e) => setValue(e.target.value)} aria-label={`Price for ${product.title}`}
+        placeholder="Not listed" className="w-20 rounded-md border border-sand-300 px-2 py-1 text-sm" />
+      {changed && Number(value) > 0 && <Button type="submit" className="!px-2 !py-1 text-xs" loading={save.isPending}>Save</Button>}
+    </form>
   );
 }

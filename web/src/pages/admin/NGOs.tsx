@@ -1,10 +1,10 @@
 import { Button, Card, DataTable, DemoBadge, ErrorState, LoadingState, PageHeader, StatusBadge } from "../../components/ui";
 import { api } from "../../lib/api";
-import { useAction, useGet } from "../../lib/query";
+import { useAction, LIVE, useGet } from "../../lib/query";
 import { dateTime, label } from "../../lib/format";
 
 export default function AdminNgos() {
-  const q = useGet<any[]>("/api/admin/organisations");
+  const q = useGet<any[]>("/api/admin/organisations", LIVE);
   const review = useAction((v: { id: string; decision: string; note?: string }) =>
     api.post(`/api/admin/organisations/${v.id}/review`, { decision: v.decision, note: v.note }),
   { success: (r: any) => `${r.name}: ${label(r.approval_status)}` });

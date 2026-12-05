@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Card, DataTable, DemoBadge, ErrorState, KeyValue, LoadingState, Modal, PageHeader, Select, StatusBadge, Swatch, VerificationBadge } from "../../components/ui";
-import { useGet } from "../../lib/query";
+import { LIVE, useGet } from "../../lib/query";
 import { CONDITIONS, FABRICS, dateTime, exactGrams, grams, label } from "../../lib/format";
 
 const STATUSES = ["available", "partially_reserved", "reserved", "collected", "withdrawn", "expired", "rejected"];
@@ -48,7 +48,7 @@ export default function AdminInventory() {
   const [status, setStatus] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const qs = new URLSearchParams(Object.entries({ fabric, condition, status }).filter(([, v]) => v));
-  const q = useGet<any[]>(`/api/admin/lots${qs.toString() ? `?${qs}` : ""}`);
+  const q = useGet<any[]>(`/api/admin/lots${qs.toString() ? `?${qs}` : ""}`, LIVE);
   return (
     <div>
       <PageHeader title="Inventory" subtitle="All material lots. Stock levels can only change through allocation, pickup and release workflows." />

@@ -34,12 +34,13 @@ def create_product(conn: psycopg.Connection, user: CurrentUser, body, code: str 
         raise bad_request(f"Only {available} g of usable material remains in {pb['code']}")
     row = conn.execute(
         """INSERT INTO products (code, maker_id, processing_batch_id, title, product_type, description,
-                                 care_instructions, quantity, material_used_g, status, published_at, is_demo)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CASE WHEN %s THEN now() END, %s)
+                                 care_instructions, quantity, material_used_g, status, published_at, is_demo,
+                                 price_inr, artisan_note)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CASE WHEN %s THEN now() END, %s, %s, %s)
            RETURNING code, status""",
         (code or new_code("PDB"), pb["maker_id"], pb["id"], body.title, body.product_type, body.description,
          body.care_instructions, body.quantity, body.material_used_g,
-         "published" if body.publish else "draft", body.publish, is_demo),
+         "published" if body.publish else "draft", body.publish, is_demo, body.price_inr, body.artisan_note),
     ).fetchone()
     audit(conn, user.id, "product.created", "product", row["code"],
           {"processing": pb["code"], "material_used_g": body.material_used_g})

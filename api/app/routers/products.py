@@ -51,7 +51,7 @@ def product_photo(code: str, file: UploadFile = File(...), user: CurrentUser = D
 def my_products(user: CurrentUser = Depends(maker_only), conn=Depends(get_conn)):
     return conn.execute(
         """SELECT p.code, p.title, p.product_type, p.status, p.quantity, p.material_used_g, p.photo_path,
-                  p.created_at, pb.code AS processing_code
+                  p.created_at, pb.code AS processing_code, p.price_inr, p.units_sold
            FROM products p JOIN processing_batches pb ON pb.id = p.processing_batch_id
            WHERE p.maker_id = %s ORDER BY p.created_at DESC""",
         (user.id,),

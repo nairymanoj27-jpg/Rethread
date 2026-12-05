@@ -49,7 +49,7 @@ def test_product_cannot_exceed_usable_material(api):
 
 def test_seeded_demo_product_is_public(api):
     products = api.get(None, "/api/public/products").json()
-    assert len(products) == 1 and products[0]["is_demo"]
+    assert len(products) == 12 and all(p["is_demo"] for p in products)  # the seeded marketplace catalogue
 
 
 def test_republishing_archived_product_cannot_overuse_material(api):

@@ -13,7 +13,8 @@ COLOURS = ("white", "black", "grey", "red", "pink", "orange", "yellow", "green",
 SELLER_CATEGORIES = ("household", "tailoring_shop", "workshop")
 MAKER_TYPES = ("artist", "design_student", "independent_maker", "small_business", "ngo", "other")
 ORG_CATEGORIES = ("ngo", "social_enterprise", "community_group", "recycler", "other")
-PRODUCT_TYPES = ("patchwork_bag", "purse", "pouch", "hair_accessory", "fabric_jewellery", "home_decor", "other")
+PRODUCT_TYPES = ("patchwork_bag", "purse", "pouch", "hair_accessory", "fabric_jewellery", "home_decor", "clothing",
+                 "other")
 REJECTION_REASONS = ("stained", "damaged", "wet_or_mould", "contaminated", "wrong_fabric", "too_small", "other")
 VERIFICATION_RANK = {"declared": 0, "collector_inspected": 1, "processor_verified": 2}
 
@@ -27,7 +28,8 @@ Colour = Literal["white", "black", "grey", "red", "pink", "orange", "yellow", "g
 SellerCategory = Literal["household", "tailoring_shop", "workshop"]
 MakerType = Literal["artist", "design_student", "independent_maker", "small_business", "ngo", "other"]
 OrgCategory = Literal["ngo", "social_enterprise", "community_group", "recycler", "other"]
-ProductType = Literal["patchwork_bag", "purse", "pouch", "hair_accessory", "fabric_jewellery", "home_decor", "other"]
+ProductType = Literal["patchwork_bag", "purse", "pouch", "hair_accessory", "fabric_jewellery", "home_decor", "clothing",
+                      "other"]
 RejectionReason = Literal["stained", "damaged", "wet_or_mould", "contaminated", "wrong_fabric", "too_small", "other"]
 
 LABELS = {

@@ -163,6 +163,37 @@ class ProductCreate(BaseModel):
     quantity: Annotated[int, Field(ge=1, le=10_000)] = 1
     material_used_g: Grams
     publish: bool = True
+    price_inr: Annotated[int, Field(ge=1, le=100_000)] | None = None  # None = not for sale yet
+    artisan_note: LongText = ""
+
+
+class ProductListingBody(BaseModel):
+    price_inr: Annotated[int, Field(ge=1, le=100_000)] | None = None
+    artisan_note: LongText | None = None
+
+
+class OrderLine(BaseModel):
+    code: ShortText
+    quantity: Annotated[int, Field(ge=1, le=20)]
+
+
+class OrderCreate(BaseModel):
+    items: list[OrderLine] = Field(min_length=1, max_length=20)
+    buyer_name: ShortText
+    buyer_phone: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9+\- ]{10,15}$")]
+    buyer_email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    address_line: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
+    city: ShortText
+    pincode: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[1-9][0-9]{5}$")]
+    payment_method: Literal["upi", "cod"]
+    consent: bool = Field(default=False, validate_default=True)
+
+    @field_validator("consent")
+    @classmethod
+    def _consent_given(cls, v: bool) -> bool:
+        if not v:
+            raise ValueError("Please agree to share your address with the makers who will ship your order")
+        return v
 
 
 class ReviewBody(BaseModel):

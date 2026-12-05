@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 import { Card, DataTable, ErrorState, LoadingState, PageHeader, StatusBadge, VerificationBadge } from "../../components/ui";
-import { useGet } from "../../lib/query";
+import { LIVE, useGet } from "../../lib/query";
 import { dateTime, exactGrams, label } from "../../lib/format";
 
 export default function AdminProcessing() {
-  const q = useGet<any>("/api/admin/processing");
+  const q = useGet<any>("/api/admin/processing", LIVE);
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} />;
   return (

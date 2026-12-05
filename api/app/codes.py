@@ -10,7 +10,7 @@ import secrets
 from datetime import date
 
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-PREFIXES = {"LOT", "REQ", "COL", "PRC", "PDB"}
+PREFIXES = {"LOT", "REQ", "COL", "PRC", "PDB", "ORD"}
 
 _system_random = secrets.SystemRandom()
 

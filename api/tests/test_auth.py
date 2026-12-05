@@ -69,10 +69,10 @@ def test_registered_ngo_is_pending_and_blocked(api):
     assert api.client.get("/api/batches", headers=headers).status_code == 403
 
 
-def test_exactly_seven_demo_accounts_without_passwords(api):
+def test_exactly_eight_demo_accounts_without_passwords(api):
     body = api.client.get("/api/auth/demo-accounts").json()
     assert sorted(a["username"] for a in body["accounts"]) == sorted(
-        ["admin", "tailor", "household", "ngo1", "ngo2", "collector1", "collector2"])
+        ["admin", "tailor", "household", "ngo1", "ngo2", "ngo3", "collector1", "collector2"])
     assert "password" not in body and "demo1234" not in str(body)
 
 

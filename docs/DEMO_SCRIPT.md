@@ -15,6 +15,9 @@
 | 8 | `ngo1` (Processing section) | Inspection Queue → PRC batch → enter usable/rejected/loss per source. The mass-balance indicator turns green. Choose rejection reasons → Complete. | "input = usable + rejected + loss, enforced by a DB constraint. The material is now *processor verified*." |
 | 9 | `ngo2` | Request page → **Create product from this material** → Patchwork Tote Bag, 2000 g → Create. | The QR code appears. |
 | 10 | Anyone / phone | Scan the QR or click *Open material passport*. | "Public, no login. Three sources at locality level only, all the recorded weights, the milestones, and no names, addresses or phones." |
+| 11 | Logged out | **Shop** → Clothing → Hand-stitched Patchwork Kurta → Buy now → address → UPI → Pay. | "Made by trainees of a rehabilitation centre. Every item has the same QR passport. Payment is simulated: we never ask for card details." |
+| 12 | `ngo3`, then `admin` | Sales → the order is there with the address → **Mark shipped**. Then Admin → Orders. | "The maker ships, so only the maker and admin see the address. Admin pages refresh live, and stock can't be oversold (a DB constraint, tested with two concurrent buyers)." |
+| 13 | Logged out | **Impact** page. | "₹ paid to households and tailors, computed only from hub-confirmed weight." |
 
 Closing line: *"A maker's demand activated three fragmented sources, combined them into one pickup, and produced a product with a traceable journey."*
 

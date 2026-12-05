@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth, type Role } from "../lib/auth";
+import { useCart } from "../lib/cart";
 import { label } from "../lib/format";
 import { cx, DemoBadge } from "./ui";
 import * as I from "./Icons";
@@ -21,6 +22,7 @@ const NAV: Record<Role, { title: string; items: NavItem[] }> = {
     { to: "/maker/matching", label: "Matching", icon: <I.IconSpark /> },
     { to: "/maker/tracking", label: "Collection tracking", icon: <I.IconTruck /> },
     { to: "/maker/products", label: "My products", icon: <I.IconTag /> },
+    { to: "/maker/sales", label: "Sales", icon: <I.IconInbox /> },
   ] },
   ngo: { title: "Collection partner", items: [
     { to: "/ngo", label: "Overview", end: true, icon: <I.IconHome /> },
@@ -48,6 +50,7 @@ const NAV: Record<Role, { title: string; items: NavItem[] }> = {
     { to: "/admin/batches", label: "Collections", icon: <I.IconTruck /> },
     { to: "/admin/processing", label: "Processing", icon: <I.IconFlask /> },
     { to: "/admin/products", label: "Products", icon: <I.IconTag /> },
+    { to: "/admin/orders", label: "Orders", icon: <I.IconInbox /> },
     { to: "/admin/audit", label: "Audit log", icon: <I.IconShield /> },
     { to: "/admin/demo", label: "Demo controls", icon: <I.IconRefresh /> },
   ] },
@@ -104,7 +107,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <div className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-sage-300/70">Account</div>
         <ul className="space-y-0.5">
           {[{ to: "/history", label: "History", icon: <I.IconClock /> }, { to: "/profile", label: "Profile", icon: <I.IconUser /> },
-            { to: "/products", label: "Product showcase", icon: <I.IconLeaf /> }].map((i) => <li key={i.to}><NavItemLink item={i} onNavigate={onNavigate} /></li>)}
+            { to: "/shop", label: "Marketplace", icon: <I.IconLeaf /> }].map((i) => <li key={i.to}><NavItemLink item={i} onNavigate={onNavigate} /></li>)}
         </ul>
       </div>
     </nav>
@@ -172,6 +175,16 @@ export function AppLayout({ children }: { children?: ReactNode }) {
   );
 }
 
+function CartLink() {
+  const { count } = useCart();
+  return (
+    <Link to="/cart" className="relative rounded-lg px-2.5 py-2 text-charcoal-600 hover:text-forest-700" aria-label={`Cart, ${count} items`}>
+      <I.IconBox size={20} />
+      {count > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-clay-500 px-1 text-[11px] font-semibold text-white">{count}</span>}
+    </Link>
+  );
+}
+
 export function PublicLayout({ children }: { children?: ReactNode }) {
   const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
@@ -188,7 +201,8 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
           <nav className="flex items-center gap-1 text-sm sm:gap-2">
             <Link to="/about#how" className="hidden rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700 md:block">How it works</Link>
             <Link to="/impact" className="rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700">Impact</Link>
-            <Link to="/products" className="hidden rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700 sm:block">Products</Link>
+            <Link to="/shop" className="rounded-lg px-3 py-2 font-medium text-charcoal-700 hover:text-forest-700">Shop</Link>
+            <CartLink />
             {user ? <Link to="/" className="rounded-xl bg-forest-600 px-4 py-2 font-medium text-white shadow-sm hover:bg-forest-700">Dashboard</Link>
               : <><Link to="/login" className="rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700">Log in</Link>
                 <Link to="/register" className="rounded-xl bg-forest-600 px-4 py-2 font-medium text-white shadow-sm hover:bg-forest-700">Join</Link></>}
@@ -210,7 +224,7 @@ function Footer() {
           <p className="mt-4 max-w-sm text-sm text-forest-200/80">Demand-driven circular textile recovery. Scattered offcuts from homes and tailoring shops, combined into material makers can actually use, with a traceable journey.</p>
         </div>
         {[
-          ["Platform", [["How it works", "/about#how"], ["Live impact", "/impact"], ["Product showcase", "/products"], ["Your data & privacy", "/privacy"]]],
+          ["Platform", [["How it works", "/about#how"], ["Live impact", "/impact"], ["Marketplace", "/shop"], ["Your data & privacy", "/privacy"]]],
           ["Participate", [["Supply offcuts", "/register"], ["Request material", "/register"], ["Become a collection partner", "/register"]]],
           ["Project", [["Log in", "/login"], ["Demo accounts", "/login"], ["Source on GitHub", "https://github.com/nevil06/Rethread"]]],
         ].map(([title, links]) => (

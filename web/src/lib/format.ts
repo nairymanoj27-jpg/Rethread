@@ -79,7 +79,7 @@ export const COLOURS = ["white", "black", "grey", "red", "pink", "orange", "yell
 export const SELLER_CATEGORIES = ["household", "tailoring_shop", "workshop"];
 export const MAKER_TYPES = ["artist", "design_student", "independent_maker", "small_business", "ngo", "other"];
 export const ORG_CATEGORIES = ["ngo", "social_enterprise", "community_group", "recycler", "other"];
-export const PRODUCT_TYPES = ["patchwork_bag", "purse", "pouch", "hair_accessory", "fabric_jewellery", "home_decor", "other"];
+export const PRODUCT_TYPES = ["patchwork_bag", "purse", "pouch", "hair_accessory", "fabric_jewellery", "home_decor", "clothing", "other"];
 export const REJECTION_REASONS = ["stained", "damaged", "wet_or_mould", "contaminated", "wrong_fabric", "too_small", "other"];
 
 export const COLOUR_SWATCH: Record<string, string> = {

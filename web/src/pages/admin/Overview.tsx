@@ -2,11 +2,11 @@ import { Link } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, ErrorState, Grid, LoadingState, Notice, PageHeader, StatCard } from "../../components/ui";
 import { WeightFlow } from "../../components/WeightBar";
-import { useGet } from "../../lib/query";
-import { grams, label } from "../../lib/format";
+import { LIVE, useGet } from "../../lib/query";
+import { grams, label, rupees } from "../../lib/format";
 
 export default function AdminOverview() {
-  const q = useGet<any>("/api/admin/overview", 20000);
+  const q = useGet<any>("/api/admin/overview", LIVE); // new lots, orders and requests appear on their own
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} />;
   const d = q.data;
@@ -33,6 +33,7 @@ export default function AdminOverview() {
         <StatCard label="Reserved weight" value={grams(d.weights.reserved_g)} />
         <StatCard label="Active requests" value={d.requests.active} hint={`${d.requests.total} total`} />
         <StatCard label="Products" value={d.products} />
+        <StatCard label="Shop orders" value={d.orders.total} hint={`${d.orders.to_ship} to ship · ${rupees(d.orders.revenue_inr)} paid`} tone={d.orders.to_ship ? "orange" : "default"} />
         <StatCard label="Collection batches" value={sum(d.batches)} hint={Object.entries(d.batches).map(([k, v]) => `${label(k)} ${v}`).join(" · ")} />
         <StatCard label="Processing batches" value={sum(d.processing)} hint={Object.entries(d.processing).map(([k, v]) => `${label(k)} ${v}`).join(" · ")} />
         <StatCard label="Reconciliation" value={d.reconciliation_ok ? "Consistent" : "Check"} tone={d.reconciliation_ok ? "green" : "orange"} hint="Lots vs ledger vs allocations" />

@@ -103,7 +103,9 @@ def sql(query: str, params=()):
 def lot_code_of(seller: str, fabric: str = "cotton", condition: str = "clean_dry", colour: str | None = None) -> str:
     rows = sql("""SELECT l.code FROM material_lots l JOIN users u ON u.id = l.seller_id
                   WHERE u.username = %s AND l.fabric_family = %s AND l.condition = %s
-                    AND (%s::text IS NULL OR l.colour = %s)""", (seller, fabric, condition, colour, colour))
+                    AND (%s::text IS NULL OR l.colour = %s)
+                    AND l.status <> 'collected'  -- skip lots used up by the seeded marketplace history
+               """, (seller, fabric, condition, colour, colour))
     assert len(rows) == 1, rows
     return rows[0]["code"]
 
