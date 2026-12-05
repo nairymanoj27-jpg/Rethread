@@ -97,6 +97,14 @@ def _validate_input(body, input_g: int) -> None:
         raise bad_request("Rejected material needs at least one rejection reason")
 
 
+def _settle_request(conn, request_id, usable_g: int) -> str:
+    """Mark the request fulfilled or partially fulfilled from the usable weight."""
+    req = conn.execute("SELECT * FROM material_requests WHERE id = %s FOR UPDATE", (request_id,)).fetchone()
+    status = "fulfilled" if usable_g >= sufficiency_threshold(req) else "partially_fulfilled"
+    conn.execute("UPDATE material_requests SET status = %s WHERE id = %s", (status, request_id))
+    return status
+
+
 def complete_processing(conn, code: str, user: CurrentUser, inputs: list, notes: str | None) -> dict:
     pb = load_processing(conn, code, lock=True)
     require_processor(user, pb)
@@ -135,9 +143,7 @@ def complete_processing(conn, code: str, user: CurrentUser, inputs: list, notes:
     )
     cb = conn.execute("UPDATE collection_batches SET status = 'completed', completed_at = now() WHERE id = %s "
                       "RETURNING request_id", (pb["collection_batch_id"],)).fetchone()
-    req = conn.execute("SELECT * FROM material_requests WHERE id = %s FOR UPDATE", (cb["request_id"],)).fetchone()
-    req_status = "fulfilled" if totals["usable_g"] >= sufficiency_threshold(req) else "partially_fulfilled"
-    conn.execute("UPDATE material_requests SET status = %s WHERE id = %s", (req_status, req["id"]))
+    req_status = _settle_request(conn, cb["request_id"], totals["usable_g"])
     audit(conn, user.id, "processing.completed", "processing_batch", code,
           {**totals, "input_g": pb["input_g"], "request_status": req_status})
     return {"code": code, "status": "completed", **totals, "input_g": pb["input_g"], "request_status": req_status}
@@ -175,8 +181,12 @@ def correct_processing(conn, code: str, user: CurrentUser, body) -> dict:
            WHERE pb.id = %s""",
         (pb["id"], pb["id"]),
     )
+    # A correction can move usable weight across the sufficiency threshold.
+    request_id = conn.execute("SELECT request_id FROM collection_batches WHERE id = %s",
+                              (pb["collection_batch_id"],)).fetchone()["request_id"]
+    req_status = _settle_request(conn, request_id, new_usable_total)
     inventory_event(conn, row["lot_id"], "correction", actor_id=user.id, reason=body.reason,
                     metadata={"processing": code, "before": before, "after": after})
     audit(conn, user.id, "processing.corrected", "processing_batch", code,
-          {"reason": body.reason, "before": before, "after": after})
-    return {"code": code, "corrected": True, "before": before, "after": after}
+          {"reason": body.reason, "before": before, "after": after, "request_status": req_status})
+    return {"code": code, "corrected": True, "before": before, "after": after, "request_status": req_status}

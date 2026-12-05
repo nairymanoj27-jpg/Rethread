@@ -153,6 +153,11 @@ def expire_stale_reservations(conn: psycopg.Connection) -> int:
                WHERE a.status = 'reserved' AND a.reserved_until < now()
                ORDER BY a.lot_id FOR UPDATE SKIP LOCKED"""
         ).fetchall()
+        # Lock requests before lots, the same order allocate_request uses; otherwise a
+        # concurrent allocation (request -> lot) and this release (lot -> request) can deadlock.
+        if rows:
+            conn.execute("SELECT id FROM material_requests WHERE id = ANY(%s) ORDER BY id FOR UPDATE",
+                         (list({a["request_id"] for a in rows}),))
         for alloc in rows:
             release_allocation(conn, alloc, reason="reservation hold period expired", actor_id=None, expired=True)
         for request_id in {a["request_id"] for a in rows}:

@@ -21,7 +21,7 @@ export default function Requests({ matchingOnly }: { matchingOnly?: boolean }) {
           <DataTable rows={rows} empty={matchingOnly ? "No requests awaiting material" : "No requests yet"} columns={[
             { key: "code", header: "Request", render: (r) => (
               <div><Link to={`/maker/requests/${r.code}`} className="font-medium text-forest-700 underline">{r.title}</Link>
-                <div className="font-mono text-xs text-slate-500">{r.code} <DemoBadge show={r.is_demo} text="Demo" /></div></div>) },
+                <div className="font-mono text-xs text-charcoal-500">{r.code} <DemoBadge show={r.is_demo} text="Demo" /></div></div>) },
             { key: "preferred_fabric", header: "Fabric", render: (r) => label(r.preferred_fabric) },
             { key: "required_g", header: "Reserved / required", render: (r) => `${grams(r.allocated_g)} / ${grams(r.required_g)}` },
             { key: "status", header: "Status", render: (r) => <StatusBadge status={r.status} /> },

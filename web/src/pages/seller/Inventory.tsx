@@ -17,7 +17,7 @@ export default function Inventory() {
         {q.isLoading ? <LoadingState /> : q.error ? <ErrorState error={q.error} /> : (
           <DataTable rows={q.data ?? []} empty="No lots match this filter" columns={[
             { key: "code", header: "Lot", render: (r) => <Link className="font-mono text-xs font-medium text-forest-700 underline" to={`/seller/lots/${r.code}`}>{r.code}</Link> },
-            { key: "fabric", header: "Material", render: (r) => <div><div>{label(r.fabric_family)} · {label(r.format)}</div><div className="text-xs text-slate-500"><Swatch colour={r.colour} /> · {label(r.condition)}</div></div> },
+            { key: "fabric", header: "Material", render: (r) => <div><div>{label(r.fabric_family)} · {label(r.format)}</div><div className="text-xs text-charcoal-500"><Swatch colour={r.colour} /> · {label(r.condition)}</div></div> },
             { key: "estimated_g", header: "Declared", render: (r) => grams(r.estimated_g) },
             { key: "available_g", header: "Available", render: (r) => grams(r.status === "withdrawn" ? 0 : r.available_g) },
             { key: "allocated_g", header: "Reserved", render: (r) => grams(r.allocated_g) },

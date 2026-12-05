@@ -27,7 +27,7 @@ export default function NgoDashboard() {
         <DataTable rows={(batches.data ?? []).slice(0, 8)} empty="No batches yet" columns={[
           { key: "code", header: "Batch", render: (b) => <Link to={`/batches/${b.code}`} className="font-mono text-xs font-medium text-forest-700 underline">{b.code}</Link> },
           { key: "request_title", header: "For request" },
-          { key: "collector_name", header: "Collector", render: (b) => b.collector_name ?? <span className="text-orange-600">Unassigned</span> },
+          { key: "collector_name", header: "Collector", render: (b) => b.collector_name ?? <span className="text-clay-600">Unassigned</span> },
           { key: "stops", header: "Stops", render: (b) => `${b.stops_done}/${b.stops}` },
           { key: "planned_g", header: "Planned", render: (b) => grams(b.planned_g) },
           { key: "status", header: "Status", render: (b) => <StatusBadge status={b.status} /> },

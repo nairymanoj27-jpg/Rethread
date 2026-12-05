@@ -49,7 +49,13 @@ async function request<T>(method: string, url: string, body?: unknown, isForm = 
     body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
   });
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  // A proxy error page (e.g. HTML 502 while the API restarts) is not JSON; keep the status-based message.
+  let data: unknown = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    if (res.ok) throw new ApiError(res.status, "The server sent an unreadable response");
+  }
   if (!res.ok) {
     if (res.status === 401 && token) {
       tokenStore.clear();

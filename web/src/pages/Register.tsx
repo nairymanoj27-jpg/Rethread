@@ -172,13 +172,13 @@ export default function Register() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
       <h1 className="text-2xl font-semibold">Create your Rethread account</h1>
-      <p className="mt-1 text-sm text-slate-600">Choose how you take part. Admin accounts cannot be created here.</p>
+      <p className="mt-1 text-sm text-charcoal-600">Choose how you take part. Admin accounts cannot be created here.</p>
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         {TYPES.map((t) => (
           <button key={t.id} onClick={() => setType(t.id)} aria-pressed={type === t.id}
-            className={cx("rounded-xl border p-4 text-left transition", type === t.id ? "border-forest-600 bg-forest-50 ring-2 ring-forest-500/30" : "border-slate-200 bg-white hover:border-forest-300")}>
+            className={cx("rounded-xl border p-4 text-left transition", type === t.id ? "border-forest-600 bg-forest-50 ring-2 ring-forest-500/30" : "border-sand-200 bg-white hover:border-forest-300")}>
             <div className="font-medium">{t.title}</div>
-            <div className="mt-1 text-sm text-slate-600">{t.text}</div>
+            <div className="mt-1 text-sm text-charcoal-600">{t.text}</div>
           </button>
         ))}
       </div>

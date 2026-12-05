@@ -43,16 +43,23 @@ export default function MakerProducts() {
 
   const submit = async (f: Form) => {
     setError(null);
+    let res: { code: string };
     try {
-      const res = await api.post<{ code: string }>("/api/products", { ...f, publish: true });
-      if (photo) await api.upload(`/api/products/${res.code}/photo`, photo);
-      setCreated(res.code);
-      toast("success", `Product ${res.code} created with its QR passport`);
-      qc.invalidateQueries();
-      reset();
+      res = await api.post<{ code: string }>("/api/products", { ...f, publish: true });
     } catch (e) {
       setError((e as Error).message);
+      return;
     }
+    // The product exists now: a failed photo must not look like a failed create, or a resubmit duplicates it.
+    try {
+      if (photo) await api.upload(`/api/products/${res.code}/photo`, photo);
+      toast("success", `Product ${res.code} created with its QR passport`);
+    } catch (e) {
+      toast("error", `Product ${res.code} created, but the photo failed to upload: ${(e as Error).message}`);
+    }
+    setCreated(res.code);
+    qc.invalidateQueries();
+    reset();
   };
 
   return (
@@ -62,7 +69,7 @@ export default function MakerProducts() {
         <Card title="Product created">
           <div className="flex flex-wrap items-center gap-6">
             <QrCard code={created} />
-            <p className="max-w-md text-sm text-slate-600">Print or display this QR code with the product. Scanning it opens the public material passport. No account is needed to view it.</p>
+            <p className="max-w-md text-sm text-charcoal-600">Print or display this QR code with the product. Scanning it opens the public material passport. No account is needed to view it.</p>
           </div>
         </Card>
       )}
@@ -73,11 +80,11 @@ export default function MakerProducts() {
           <form onSubmit={handleSubmit(submit)} className="grid gap-4 sm:grid-cols-2" noValidate>
             <div className="sm:col-span-2">
               <Field label="Processed material" required error={errors.processing_code?.message}>
-                <select className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" {...register("processing_code")}>
+                <select className="block w-full rounded-lg border border-sand-300 px-3 py-2 text-sm" {...register("processing_code")}>
                   {batches.data.map((b) => <option key={b.code} value={b.code}>{b.code} · {b.title} · {exactGrams(b.remaining_g)} usable remaining</option>)}
                 </select>
               </Field>
-              {selected && <p className="mt-1 text-xs text-slate-500">Usable {exactGrams(selected.usable_g)}, rejected {exactGrams(selected.rejected_g)}; {exactGrams(selected.remaining_g)} not yet used by products.</p>}
+              {selected && <p className="mt-1 text-xs text-charcoal-500">Usable {exactGrams(selected.usable_g)}, rejected {exactGrams(selected.rejected_g)}; {exactGrams(selected.remaining_g)} not yet used by products.</p>}
             </div>
             <Field label="Title" required error={errors.title?.message}><Input {...register("title")} /></Field>
             <Field label="Product type" required><Select options={PRODUCT_TYPES} {...register("product_type")} /></Field>
@@ -98,8 +105,8 @@ export default function MakerProducts() {
       <Card title="Products">
         {products.isLoading ? <LoadingState /> : (
           <DataTable rows={products.data ?? []} empty="No products yet" columns={[
-            { key: "photo", header: "", render: (p) => p.photo_path ? <img src={uploadUrl(p.photo_path)} alt="" className="h-12 w-12 rounded object-cover" /> : <div className="h-12 w-12 rounded bg-slate-100" /> },
-            { key: "title", header: "Product", render: (p) => <div><div className="font-medium">{p.title}</div><div className="text-xs text-slate-500">{label(p.product_type)} · {p.quantity} unit(s)</div></div> },
+            { key: "photo", header: "", render: (p) => p.photo_path ? <img src={uploadUrl(p.photo_path)} alt="" className="h-12 w-12 rounded object-cover" /> : <div className="h-12 w-12 rounded bg-sand-100" /> },
+            { key: "title", header: "Product", render: (p) => <div><div className="font-medium">{p.title}</div><div className="text-xs text-charcoal-500">{label(p.product_type)} · {p.quantity} unit(s)</div></div> },
             { key: "code", header: "Code", render: (p) => <span className="font-mono text-xs">{p.code}</span> },
             { key: "material_used_g", header: "Material", render: (p) => grams(p.material_used_g) },
             { key: "processing_code", header: "From", render: (p) => <span className="font-mono text-xs">{p.processing_code}</span> },

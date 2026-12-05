@@ -42,15 +42,22 @@ export default function NewLot() {
 
   const submit = async (f: Form) => {
     setError(null);
+    let code: string;
     try {
       const body = Object.fromEntries(Object.entries(f).filter(([, v]) => v !== "" && v !== undefined));
-      const { code } = await api.post<{ code: string }>("/api/lots", body);
-      for (const file of files) await api.upload(`/api/lots/${code}/photos`, file);
-      toast("success", `Lot ${code} listed`);
-      navigate(`/seller/lots/${code}`);
+      ({ code } = await api.post<{ code: string }>("/api/lots", body));
     } catch (e) {
       setError((e as Error).message);
+      return;
     }
+    // The lot exists now: a failed photo must not look like a failed listing, or a resubmit duplicates it.
+    try {
+      for (const file of files) await api.upload(`/api/lots/${code}/photos`, file);
+      toast("success", `Lot ${code} listed`);
+    } catch (e) {
+      toast("error", `Lot ${code} listed, but a photo failed to upload: ${(e as Error).message}`);
+    }
+    navigate(`/seller/lots/${code}`);
   };
 
   return (
@@ -80,7 +87,7 @@ export default function NewLot() {
           </Field></div>
           <div className="sm:col-span-2"><Field label="Photos (up to 5, JPEG/PNG/WebP, 5 MB each)" hint="Photos help makers judge colour and size. They do not prove fibre composition.">
             <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => pickFiles(e.target.files)} className="block text-sm" />
-            {files.length > 0 && <p className="mt-1 text-xs text-slate-500">{files.map((f) => f.name).join(", ")}</p>}
+            {files.length > 0 && <p className="mt-1 text-xs text-charcoal-500">{files.map((f) => f.name).join(", ")}</p>}
           </Field></div>
           {error && <div className="sm:col-span-2"><Notice tone="warn">{error}</Notice></div>}
           <div className="sm:col-span-2"><Button type="submit" loading={isSubmitting}>List material</Button></div>

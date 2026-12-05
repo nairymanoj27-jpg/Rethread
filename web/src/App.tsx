@@ -50,13 +50,14 @@ import AdminProcessing from "./pages/admin/Processing";
 import AdminProducts from "./pages/admin/Products";
 import AdminAudit from "./pages/admin/AuditLogs";
 import AdminDemo from "./pages/admin/DemoControls";
+import AdminNetworkMap from "./pages/admin/NetworkMap";
 
 /** UI guard only. The API enforces every permission independently. */
 function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth();
   const location = useLocation();
   if (loading) return <LoadingState text="Checking your session…" />;
-  if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  if (!user) return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
   if (roles && !hasRole(user, ...roles)) return <Navigate to={homePath(user)} replace />;
   if (roles && roles.every((r) => ["ngo", "collector", "processor"].includes(r)) && isPendingOrg(user)) {
     return <Navigate to="/pending" replace />;
@@ -114,6 +115,7 @@ export default function App() {
       <Route path="/processor/:code" element={g(["processor"], <ProcessingDetail />)} />
 
       <Route path="/admin" element={g(["admin"], <AdminOverview />)} />
+      <Route path="/admin/map" element={g(["admin"], <AdminNetworkMap />)} />
       <Route path="/admin/users" element={g(["admin"], <AdminUsers />)} />
       <Route path="/admin/ngos" element={g(["admin"], <AdminNgos />)} />
       <Route path="/admin/inventory" element={g(["admin"], <AdminInventory />)} />

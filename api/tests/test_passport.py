@@ -50,3 +50,15 @@ def test_product_cannot_exceed_usable_material(api):
 def test_seeded_demo_product_is_public(api):
     products = api.get(None, "/api/public/products").json()
     assert len(products) == 1 and products[0]["is_demo"]
+
+
+def test_republishing_archived_product_cannot_overuse_material(api):
+    flow = run_demo_flow(api)  # product uses 3,000 g of 3,650 g usable
+    first = flow["product"]
+    assert api.post("admin", f"/api/admin/products/{first}/status", json={"status": "archived"}).status_code == 200
+    r = api.post("ngo2", "/api/products", json={
+        "processing_code": flow["processing"], "title": "Second Tote", "product_type": "patchwork_bag",
+        "material_used_g": 3000})
+    assert r.status_code == 201, r.text
+    r = api.post("admin", f"/api/admin/products/{first}/status", json={"status": "published"})
+    assert r.status_code == 409 and "remains" in r.json()["detail"]

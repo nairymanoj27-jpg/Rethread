@@ -10,8 +10,8 @@ import { dateOnly, dateTime, exactGrams, grams, label } from "../../lib/format";
 function ScoreBar({ score }: { score: number }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="h-2 w-20 overflow-hidden rounded-full bg-slate-100">
-        <div className={cx("h-full", score >= 80 ? "bg-forest-500" : score >= 60 ? "bg-sky-500" : "bg-orange-400")} style={{ width: `${score}%` }} />
+      <div className="h-2 w-20 overflow-hidden rounded-full bg-sand-100">
+        <div className={cx("h-full", score >= 80 ? "bg-forest-500" : score >= 60 ? "bg-sky-500" : "bg-clay-400")} style={{ width: `${score}%` }} />
       </div>
       <span className="w-8 text-sm font-semibold tabular-nums">{score}</span>
     </div>
@@ -36,25 +36,25 @@ function Matches({ code, status, onAllocated }: { code: string; status: string; 
           {status === "partially_matched" ? "Search again & reserve more" : `Reserve ${grams(m.plannable_g)} & schedule collection`}
         </Button>
       </>}>
-      <div className="mb-4 flex flex-wrap gap-2 text-xs text-slate-600">
+      <div className="mb-4 flex flex-wrap gap-2 text-xs text-charcoal-600">
         <span className="font-medium">Score weights:</span>
-        {Object.entries(m.weights).map(([k, v]) => <span key={k} className="rounded bg-slate-100 px-2 py-0.5">{label(k)} {String(v)}%</span>)}
+        {Object.entries(m.weights).map(([k, v]) => <span key={k} className="rounded bg-sand-100 px-2 py-0.5">{label(k)} {String(v)}%</span>)}
       </div>
       {m.shortfall_g > 0 && <div className="mb-4"><Notice tone="warn">Compatible stock covers {exactGrams(m.plannable_g)} of the {exactGrams(m.remaining_g)} still needed (shortfall {exactGrams(m.shortfall_g)}). You can reserve what is available and wait for more listings, or proceed with a partial collection.</Notice></div>}
       <DataTable rows={m.matches} rowKey={(r) => r.lot_code} empty="No compatible lots right now" columns={[
         { key: "score", header: "Score", render: (r) => <ScoreBar score={r.score} /> },
         { key: "lot", header: "Lot", render: (r) => (
           <div><div className="font-mono text-xs">{r.lot_code}</div>
-            <div className="text-xs text-slate-500">{label(r.seller_category)}, {r.locality}</div>
+            <div className="text-xs text-charcoal-500">{label(r.seller_category)}, {r.locality}</div>
             <DemoBadge show={r.is_demo} text="Demo" /></div>) },
         { key: "material", header: "Material", render: (r) => (
-          <div><div>{label(r.fabric_family)} · {label(r.format)}</div><div className="text-xs text-slate-500"><Swatch colour={r.colour} /> · {label(r.condition)}</div><VerificationBadge level={r.verification} /></div>) },
+          <div><div>{label(r.fabric_family)} · {label(r.format)}</div><div className="text-xs text-charcoal-500"><Swatch colour={r.colour} /> · {label(r.condition)}</div><VerificationBadge level={r.verification} /></div>) },
         { key: "available_g", header: "Available", render: (r) => exactGrams(r.available_g) },
-        { key: "planned_g", header: "Would take", render: (r) => r.planned_g ? <span className="font-semibold text-forest-700">{exactGrams(r.planned_g)}</span> : <span className="text-slate-400">not needed</span> },
-        { key: "explanation", header: "Why", className: "max-w-md", render: (r) => <span className="text-xs text-slate-700">{r.explanation}</span> },
+        { key: "planned_g", header: "Would take", render: (r) => r.planned_g ? <span className="font-semibold text-forest-700">{exactGrams(r.planned_g)}</span> : <span className="text-charcoal-400">not needed</span> },
+        { key: "explanation", header: "Why", className: "max-w-md", render: (r) => <span className="text-xs text-charcoal-700">{r.explanation}</span> },
       ]} />
       {m.excluded_count > 0 && (
-        <div className="mt-4 text-xs text-slate-500">
+        <div className="mt-4 text-xs text-charcoal-500">
           <span className="font-medium">{m.excluded_count} lots excluded:</span>{" "}
           {m.excluded_summary.map((e: any) => `${e.reason} (${e.count})`).join(" · ")}
         </div>
@@ -114,7 +114,7 @@ export default function RequestDetails() {
             ["Remaining", exactGrams(Math.max(0, r.required_g - r.allocated_g))],
             ["Sources", allocations.filter((a: any) => a.status !== "released" && a.status !== "expired").length],
           ]} />
-          <p className="mt-4 text-xs text-slate-500">The server decides and reserves the allocation inside a database transaction. Reservations hold for 48 hours until a collection is scheduled.</p>
+          <p className="mt-4 text-xs text-charcoal-500">The server decides and reserves the allocation inside a database transaction. Reservations hold for 48 hours until a collection is scheduled.</p>
         </Card>
       </div>
 
@@ -153,7 +153,7 @@ export default function RequestDetails() {
               {batch.processing.status === "completed" && <ButtonLink to={`/maker/products?processing=${batch.processing.code}`}>Create product from this material</ButtonLink>}
             </div>
           )}
-          <p className="mt-3 text-xs text-slate-500">Scheduled {dateTime(batch.created_at)}. Exact pickup locations are visible only to the assigned collector and hub staff.</p>
+          <p className="mt-3 text-xs text-charcoal-500">Scheduled {dateTime(batch.created_at)}. Exact pickup locations are visible only to the assigned collector and hub staff.</p>
         </Card>
       )}
 

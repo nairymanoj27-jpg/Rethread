@@ -2,6 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
-html { scroll-behavior: smooth; }
-.leaflet-container { font-family: inherit; z-index: 0; }
-.leaflet-tooltip-pane .leaflet-tooltip.\!bg-transparent::before { display: none; }
+@layer base {
+  html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-canvas text-charcoal-800 antialiased; font-feature-settings: "cv11", "ss01"; }
+  h1, h2, h3 { @apply text-charcoal-900; }
+  ::selection { @apply bg-forest-200 text-forest-900; }
+  :focus-visible { outline: none; }
+  * { scrollbar-width: thin; scrollbar-color: #cfdcc6 transparent; }
+}
+
+@layer components {
+  .skeleton {
+    @apply rounded-md bg-sand-100;
+    background-image: linear-gradient(90deg, #f5f1e8 0, #ebe4d4 60px, #f5f1e8 120px);
+    background-size: 800px 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+  .weave {
+    background-image:
+      repeating-linear-gradient(45deg, rgba(47,127,85,.06) 0 2px, transparent 2px 14px),
+      repeating-linear-gradient(-45deg, rgba(118,147,106,.06) 0 2px, transparent 2px 14px);
+  }
+  .grain { background-image: radial-gradient(rgba(32,34,31,.035) 1px, transparent 1px); background-size: 4px 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Leaflet */
+.leaflet-container { font-family: inherit; z-index: 0; background: #eef2ea; }
+.leaflet-tooltip.stop-label { background: transparent; border: 0; box-shadow: none; padding: 0; color: #fff; font-weight: 700; font-size: 11px; }
+.leaflet-tooltip.stop-label::before { display: none; }
+
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+}

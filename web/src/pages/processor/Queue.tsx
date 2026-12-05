@@ -23,7 +23,7 @@ export default function ProcessorQueue({ completed }: { completed?: boolean }) {
         {q.isLoading ? <LoadingState /> : q.error ? <ErrorState error={q.error} /> : (
           <DataTable rows={rows} empty={completed ? "No completed records yet" : "Queue is empty"} columns={[
             { key: "code", header: "Processing", render: (p) => <Link to={`/processor/${p.code}`} className="font-mono text-xs font-medium text-forest-700 underline">{p.code}</Link> },
-            { key: "request_title", header: "Request", render: (p) => <div><div>{p.request_title}</div><div className="font-mono text-xs text-slate-500">{p.batch_code}</div></div> },
+            { key: "request_title", header: "Request", render: (p) => <div><div>{p.request_title}</div><div className="font-mono text-xs text-charcoal-500">{p.batch_code}</div></div> },
             { key: "inputs", header: "Input lots" },
             { key: "input_g", header: "Input", render: (p) => grams(p.input_g) },
             { key: "usable_g", header: "Usable", render: (p) => grams(p.usable_g) },

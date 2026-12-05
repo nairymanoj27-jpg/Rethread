@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom";
 import { Button, Card, DataTable, DemoBadge, ErrorState, KeyValue, LoadingState, PageHeader, StatusBadge, Swatch, VerificationBadge } from "../../components/ui";
 import { api, uploadUrl } from "../../lib/api";
+import { PointMap } from "../../components/MapView";
 import { useAction, useGet } from "../../lib/query";
 import { dateOnly, dateTime, grams, label } from "../../lib/format";
 
@@ -31,6 +32,10 @@ export default function LotDetails() {
             ["Notes", lot.notes ?? "—"],
           ]} />
         </Card>
+        <div className="space-y-6">
+        <Card title="Pickup location" subtitle="Private: only you, the assigned collector, hub staff and admin see this.">
+          <PointMap lat={lot.pickup_lat} lng={lot.pickup_lng} title={lot.pickup_address} />
+        </Card>
         <Card title="Photos" subtitle="Photos do not prove fibre composition.">
           <div className="grid grid-cols-2 gap-2">
             {lot.photo_paths.map((p: string) => <img key={p} src={uploadUrl(p)} alt="Offcut lot" className="aspect-square w-full rounded-lg object-cover" />)}
@@ -43,6 +48,7 @@ export default function LotDetails() {
             </label>
           )}
         </Card>
+        </div>
       </div>
       <Card title="Allocations and collections" subtitle="Reserved quantities are managed by the platform; sellers cannot edit allocated stock.">
         <DataTable rows={allocations} empty="Not allocated to any request yet" columns={[

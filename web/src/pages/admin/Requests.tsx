@@ -15,7 +15,7 @@ export default function AdminRequests() {
       <Card title="Material requests" actions={<Select aria-label="Status" options={STATUSES} placeholder="All statuses" value={status} onChange={(e) => setStatus(e.target.value)} className="w-52" />}>
         {q.isLoading ? <LoadingState /> : q.error ? <ErrorState error={q.error} /> : (
           <DataTable rows={q.data ?? []} rowKey={(r) => r.code} columns={[
-            { key: "code", header: "Request", render: (r) => <div><Link to={`/maker/requests/${r.code}`} className="font-medium text-forest-700 underline">{r.title}</Link><div className="font-mono text-xs text-slate-500">{r.code} <DemoBadge show={r.is_demo} text="Demo" /></div></div> },
+            { key: "code", header: "Request", render: (r) => <div><Link to={`/maker/requests/${r.code}`} className="font-medium text-forest-700 underline">{r.title}</Link><div className="font-mono text-xs text-charcoal-500">{r.code} <DemoBadge show={r.is_demo} text="Demo" /></div></div> },
             { key: "maker_name", header: "Maker" },
             { key: "preferred_fabric", header: "Fabric", render: (r) => label(r.preferred_fabric) },
             { key: "progress", header: "Reserved / required", render: (r) => `${grams(r.allocated_g)} / ${grams(r.required_g)}` },

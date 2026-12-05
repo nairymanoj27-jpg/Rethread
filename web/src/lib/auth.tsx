@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, tokenStore } from "./api";
+import { api, ApiError, tokenStore } from "./api";
 
 export type Role = "seller" | "maker" | "ngo" | "collector" | "processor" | "admin";
 
@@ -65,9 +65,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const me = await api.get<{ user: User }>("/api/auth/me");
       setUser(me.user);
-    } catch {
-      tokenStore.clear();
-      setUser(null);
+    } catch (e) {
+      // Only an auth failure ends the session; a network blip or API restart must not log the user out.
+      if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+        tokenStore.clear();
+        setUser(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -75,10 +78,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     refresh();
-    const onLogout = () => setUser(null);
+    // Expired token: drop cached private data (addresses, phone numbers) along with the user.
+    const onLogout = () => {
+      qc.clear();
+      setUser(null);
+    };
     window.addEventListener("rethread:logout", onLogout);
     return () => window.removeEventListener("rethread:logout", onLogout);
-  }, [refresh]);
+  }, [refresh, qc]);
 
   const acceptToken = (token: string, u: User) => {
     tokenStore.set(token);

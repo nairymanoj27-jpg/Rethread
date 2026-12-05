@@ -12,11 +12,11 @@ function RoleControl({ user }: { user: any }) {
   const [role, setRole] = useState("");
   const change = useAction((v: { role: string; action: string }) => api.post(`/api/admin/users/${user.id}/roles`, v),
     { success: (r: any) => `${r.action === "grant" ? "Granted" : "Revoked"} ${label(r.role)} for ${r.username}` });
-  if (!user.organisation_name) return <span className="text-xs text-slate-400">No organisation</span>;
+  if (!user.organisation_name) return <span className="text-xs text-charcoal-400">No organisation</span>;
   const roles: string[] = user.roles ?? [];
   return (
     <div className="flex items-center gap-1">
-      <select aria-label="Role" className="rounded border border-slate-300 px-1 py-1 text-xs" value={role} onChange={(e) => setRole(e.target.value)}>
+      <select aria-label="Role" className="rounded border border-sand-300 px-1 py-1 text-xs" value={role} onChange={(e) => setRole(e.target.value)}>
         <option value="">Role…</option>
         {GRANTABLE.map((r) => <option key={r} value={r}>{roles.includes(r) ? `Revoke ${label(r)}` : `Grant ${label(r)}`}</option>)}
       </select>
@@ -45,7 +45,7 @@ export default function AdminUsers() {
       </div>} title="Accounts">
         {q.isLoading ? <LoadingState /> : q.error ? <ErrorState error={q.error} /> : (
           <DataTable rows={q.data ?? []} rowKey={(u) => u.id} columns={[
-            { key: "display_name", header: "User", render: (u) => <div><div className="font-medium">{u.display_name} <DemoBadge show={u.is_demo} text="Demo" /></div><div className="font-mono text-xs text-slate-500">{u.username}</div></div> },
+            { key: "display_name", header: "User", render: (u) => <div><div className="font-medium">{u.display_name} <DemoBadge show={u.is_demo} text="Demo" /></div><div className="font-mono text-xs text-charcoal-500">{u.username}</div></div> },
             { key: "roles", header: "Roles", render: (u) => (u.roles ?? []).map(label).join(", ") },
             { key: "detail", header: "Profile", render: (u) => [u.seller_category && label(u.seller_category), u.maker_type && label(u.maker_type), u.locality].filter(Boolean).join(" · ") || "—" },
             { key: "organisation_name", header: "Organisation", render: (u) => u.organisation_name ? <div>{u.organisation_name} <StatusBadge status={u.organisation_status} /></div> : "—" },

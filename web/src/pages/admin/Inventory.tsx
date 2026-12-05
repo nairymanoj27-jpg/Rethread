@@ -60,8 +60,8 @@ export default function AdminInventory() {
         {q.isLoading ? <LoadingState /> : q.error ? <ErrorState error={q.error} /> : (
           <DataTable rows={q.data ?? []} rowKey={(l) => l.code} empty="No lots match" columns={[
             { key: "code", header: "Lot", render: (l) => <button onClick={() => setOpen(l.code)} className="font-mono text-xs font-medium text-forest-700 underline">{l.code}</button> },
-            { key: "seller_name", header: "Seller", render: (l) => <div>{l.seller_name}<div className="text-xs text-slate-500">{label(l.seller_category)} · {l.locality}</div></div> },
-            { key: "material", header: "Material", render: (l) => <div>{label(l.fabric_family)} · {label(l.format)}<div className="text-xs text-slate-500"><Swatch colour={l.colour} /> · {label(l.condition)}</div></div> },
+            { key: "seller_name", header: "Seller", render: (l) => <div>{l.seller_name}<div className="text-xs text-charcoal-500">{label(l.seller_category)} · {l.locality}</div></div> },
+            { key: "material", header: "Material", render: (l) => <div>{label(l.fabric_family)} · {label(l.format)}<div className="text-xs text-charcoal-500"><Swatch colour={l.colour} /> · {label(l.condition)}</div></div> },
             { key: "estimated_g", header: "Declared", render: (l) => grams(l.estimated_g) },
             { key: "allocated_g", header: "Reserved", render: (l) => grams(l.allocated_g) },
             { key: "available_g", header: "Available", render: (l) => grams(l.available_g) },

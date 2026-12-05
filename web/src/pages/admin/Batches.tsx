@@ -13,7 +13,7 @@ function AssignControl({ batch, collectors }: { batch: any; collectors: any[] })
   return (
     <div className="flex flex-wrap items-center gap-1">
       <Button variant="secondary" className="!px-2 !py-1 text-xs" loading={assign.isPending && !pick} onClick={() => assign.mutate(null)}>Auto-assign</Button>
-      <select aria-label="Collector" className="rounded border border-slate-300 px-1 py-1 text-xs" value={pick} onChange={(e) => setPick(e.target.value)}>
+      <select aria-label="Collector" className="rounded border border-sand-300 px-1 py-1 text-xs" value={pick} onChange={(e) => setPick(e.target.value)}>
         <option value="">Manual…</option>
         {collectors.map((c) => <option key={c.user_id} value={c.user_id}>{c.display_name} ({grams(c.capacity_g)}, {c.is_available ? "available" : "unavailable"})</option>)}
       </select>
@@ -51,7 +51,7 @@ export default function AdminBatches() {
           <DataTable rows={q.data.batches} rowKey={(b) => b.code} columns={[
             { key: "code", header: "Batch", render: (b) => <Link to={`/batches/${b.code}`} className="font-mono text-xs font-medium text-forest-700 underline">{b.code}</Link> },
             { key: "request_code", header: "Request", render: (b) => <span className="font-mono text-xs">{b.request_code}</span> },
-            { key: "collector_name", header: "Collector", render: (b) => b.collector_name ?? <span className="text-orange-600">Unassigned</span> },
+            { key: "collector_name", header: "Collector", render: (b) => b.collector_name ?? <span className="text-clay-600">Unassigned</span> },
             { key: "progress", header: "Stops", render: (b) => `${b.stops_done}/${b.stops}` },
             { key: "planned_g", header: "Planned", render: (b) => grams(b.planned_g) },
             { key: "collected_g", header: "Collected", render: (b) => grams(b.collected_g) },

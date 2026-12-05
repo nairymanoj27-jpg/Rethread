@@ -14,7 +14,7 @@ export default function AdminProducts() {
       <Card>
         {q.isLoading ? <LoadingState /> : q.error ? <ErrorState error={q.error} /> : (
           <DataTable rows={q.data ?? []} rowKey={(p) => p.code} columns={[
-            { key: "title", header: "Product", render: (p) => <div><div className="font-medium">{p.title} <DemoBadge show={p.is_demo} text="Demo" /></div><div className="text-xs text-slate-500">{label(p.product_type)} · {p.quantity} unit(s)</div></div> },
+            { key: "title", header: "Product", render: (p) => <div><div className="font-medium">{p.title} <DemoBadge show={p.is_demo} text="Demo" /></div><div className="text-xs text-charcoal-500">{label(p.product_type)} · {p.quantity} unit(s)</div></div> },
             { key: "code", header: "Code", render: (p) => <Link to={`/p/${p.code}`} className="font-mono text-xs underline">{p.code}</Link> },
             { key: "maker_name", header: "Maker" },
             { key: "material_used_g", header: "Material", render: (p) => grams(p.material_used_g) },

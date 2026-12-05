@@ -14,6 +14,8 @@ from ..services.audit import audit
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
+_DUMMY_HASH = hash_password("timing-equaliser-not-a-real-password")
+
 Registration = Annotated[Union[SellerRegistration, MakerRegistration, NgoRegistration],
                          Field(discriminator="account_type")]
 
@@ -39,8 +41,10 @@ def profile_for(conn: psycopg.Connection, user: CurrentUser) -> dict:
 def login(body: LoginBody, conn: psycopg.Connection = Depends(get_conn)):
     row = conn.execute("SELECT id, password_hash, status FROM users WHERE username = %s",
                        (body.username,)).fetchone()
-    # Same message for unknown user and wrong password (no username enumeration).
-    if row is None or not verify_password(body.password, row["password_hash"]):
+    # Same message and same bcrypt cost for unknown user and wrong password, so neither
+    # the response nor its timing reveals which usernames exist.
+    password_ok = verify_password(body.password, row["password_hash"] if row else _DUMMY_HASH)
+    if row is None or not password_ok:
         raise HTTPException(status_code=401, detail="Incorrect username or password")
     if row["status"] != "active":
         raise HTTPException(status_code=403, detail="This account is suspended")

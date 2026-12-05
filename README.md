@@ -20,26 +20,25 @@ docker compose up --build
 
 The database is created from `db/init/*.sql` and seeded automatically on first start (`DEMO_MODE=true`).
 
-### Demo accounts (password `demo1234`)
+### Demo accounts
 
-| Username | Role |
-|---|---|
-| `admin` | Admin |
-| `seller.asha`, `seller.ravi`, `seller.meena` (+4 more) | Sellers (Suppliers A, B, C) |
-| `maker.priya`, `maker.kavya` | Makers |
-| `ngo.manager` | NGO coordinator / hub staff |
-| `collector.arjun`, `collector.sana`, `collector.dev`, `collector.imran` | Demo collectors |
-| `processor.lakshmi` | Processor |
-| `ngo.pending`, `collector.pending` | Members of an unapproved NGO |
+The login page offers one-click sign-in for the seven demo accounts. No password is shown; this works only with `DEMO_MODE=true` and only for seeded accounts. Their password, for API use, is `demo1234`.
 
-The login page lists them with one-click sign-in.
-
+| Username | Account | Role in the demo |
+|---|---|---|
+| `admin` | Admin | Approvals, network map, demo reset |
+| `tailor` | Tailor (small-scale supplier) | Sources B and C (shop and workroom) |
+| `household` | Household supplier | Source A |
+| `ngo1` | NGO 1 – collection partner | Runs the hub, confirms receipt, processes material |
+| `ngo2` | NGO 2 – upcycling NGO | Buyer/maker: requests material, creates products |
+| `collector1` | Collector 1 | 20 kg capacity, near the hub |
+| `collector2` | Collector 2 | 4 kg capacity, west side |
 ## Commands
 
 | Task | Command |
 |---|---|
 | Start | `docker compose up --build` |
-| Run backend tests (58 tests, separate `rethread_test` DB) | `docker compose exec api pytest -q` |
+| Run backend tests (60 tests, separate `rethread_test` DB) | `docker compose exec api pytest -q` |
 | Reset + reseed demo data | `docker compose exec api python -m app.seed --reset` (or Admin → Demo Controls) |
 | End-to-end HTTP smoke test of the demo | `python scripts/demo_smoke.py --base http://localhost:5173 --reset --reset-after` |
 | Wipe database volume | `docker compose down -v` |

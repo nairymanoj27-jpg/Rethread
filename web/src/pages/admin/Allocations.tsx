@@ -45,7 +45,7 @@ export default function AdminAllocations() {
           { key: "request_code", header: "Request", render: (f) => <span className="font-mono text-xs">{f.request_code}</span> },
           { key: "required", header: "Required", render: (f) => exactGrams(f.details.required_g) },
           { key: "allocated", header: "Reserved", render: (f) => exactGrams(f.details.allocated_g) },
-          { key: "shortfall", header: "Shortfall", render: (f) => <span className="text-orange-700">{exactGrams(f.details.shortfall_g)}</span> },
+          { key: "shortfall", header: "Shortfall", render: (f) => <span className="text-clay-600">{exactGrams(f.details.shortfall_g)}</span> },
         ]} />}
       </Card>
     </div>

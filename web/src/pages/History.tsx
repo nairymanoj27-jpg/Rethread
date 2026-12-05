@@ -28,7 +28,7 @@ export default function History() {
             { key: "created_at", header: "When", render: (r) => dateTime(r.created_at) },
             { key: "action", header: "Action", render: (r) => describe(r.action) },
             { key: "entity_code", header: "Reference", render: (r) => <span className="font-mono text-xs">{r.entity_code ?? "—"}</span> },
-            { key: "details", header: "Details", render: (r) => <code className="text-xs text-slate-500">{JSON.stringify(r.details)}</code> },
+            { key: "details", header: "Details", render: (r) => <code className="text-xs text-charcoal-500">{JSON.stringify(r.details)}</code> },
           ]} />
         )}
       </Card>

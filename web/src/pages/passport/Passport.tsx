@@ -21,16 +21,16 @@ export default function Passport() {
           <div>
             <div className="flex flex-wrap items-center gap-2"><DemoBadge show={p.is_demo} /><VerificationBadge level={m.processing_verification} /></div>
             <h1 className="mt-2 text-2xl font-semibold">{p.title}</h1>
-            <div className="text-slate-600">{label(p.product_type)} · made by a {label(p.maker_type).toLowerCase()}</div>
+            <div className="text-charcoal-600">{label(p.product_type)} · made by a {label(p.maker_type).toLowerCase()}</div>
             <div className="mt-3 font-mono text-sm">{p.product_code}</div>
-            <p className="mt-3 text-sm text-slate-700">{p.description}</p>
+            <p className="mt-3 text-sm text-charcoal-700">{p.description}</p>
             <div className="mt-4 flex flex-wrap gap-2 text-sm">
               {m.fabric_families.map((f: string) => <span key={f} className="rounded-full bg-forest-50 px-3 py-1 font-medium text-forest-800">{label(f)}</span>)}
-              <span className="rounded-full bg-slate-100 px-3 py-1">{m.source_count} sources combined</span>
-              <span className="rounded-full bg-slate-100 px-3 py-1">{exactGrams(p.material_used_g)} used in this product</span>
+              <span className="rounded-full bg-sand-100 px-3 py-1">{m.source_count} sources combined</span>
+              <span className="rounded-full bg-sand-100 px-3 py-1">{exactGrams(p.material_used_g)} used in this product</span>
             </div>
           </div>
-          <QrCard code={p.product_code} compact />
+          <QrCard code={p.product_code} compact actions />
         </div>
       </div>
 
@@ -49,11 +49,11 @@ export default function Passport() {
               <li key={s.label} className="relative">
                 <span className="absolute -left-[1.72rem] top-1 h-3 w-3 rounded-full border-2 border-white bg-forest-500" />
                 <div className="text-sm font-medium">{s.label}</div>
-                <div className="text-xs text-slate-500">{dateTime(s.at)} · <span className="font-mono">{s.reference}</span></div>
+                <div className="text-xs text-charcoal-500">{dateTime(s.at)} · <span className="font-mono">{s.reference}</span></div>
               </li>
             ))}
           </ol>
-          <div className="mt-4 space-y-1 text-sm text-slate-600">
+          <div className="mt-4 space-y-1 text-sm text-charcoal-600">
             <div>Hub: {j.hub_name} <DemoBadge show={j.hub_is_demo} text="Demo hub" /></div>
             <div>Collection partner: {j.organisation_name} <DemoBadge show={j.organisation_is_demo} text="Demo" /></div>
             <div>Pickup: {j.collector_label}</div>

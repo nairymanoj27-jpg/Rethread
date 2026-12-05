@@ -24,15 +24,15 @@ function InputEditor({ input, row, onChange }: { input: any; row: Row; onChange:
     if (Number.isInteger(u) && Number.isInteger(rej)) set("loss_g", String(Math.max(0, input.input_g - u - rej)));
   };
   return (
-    <div className="rounded-lg border border-slate-200 p-4">
+    <div className="rounded-lg border border-sand-200 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="font-medium">Source {input.seq}: {label(input.seller_category)}, {input.locality}</div>
-          <div className="text-xs text-slate-500"><span className="font-mono">{input.lot_code}</span> · declared {label(input.declared_fabric)} · {label(input.colour)} · {label(input.format)}</div>
+          <div className="text-xs text-charcoal-500"><span className="font-mono">{input.lot_code}</span> · declared {label(input.declared_fabric)} · {label(input.colour)} · {label(input.format)}</div>
         </div>
         <div className="text-right text-sm">Input (received at hub) <div className="text-lg font-semibold">{exactGrams(input.input_g)}</div></div>
       </div>
-      <div className="mt-1 text-xs text-slate-500">Hub inspection: {label(input.received_condition)}{input.inspection_notes ? ` · ${input.inspection_notes}` : ""}</div>
+      <div className="mt-1 text-xs text-charcoal-500">Hub inspection: {label(input.received_condition)}{input.inspection_notes ? ` · ${input.inspection_notes}` : ""}</div>
       <div className="mt-3 grid gap-3 sm:grid-cols-4">
         <Field label="Usable (g)"><Input type="number" min={0} value={row.usable_g} onChange={(e) => set("usable_g", e.target.value)} onBlur={autoLoss} /></Field>
         <Field label="Rejected (g)"><Input type="number" min={0} value={row.rejected_g} onChange={(e) => set("rejected_g", e.target.value)} onBlur={autoLoss} /></Field>
@@ -44,7 +44,7 @@ function InputEditor({ input, row, onChange }: { input: any; row: Row; onChange:
           <ChipSelect options={REJECTION_REASONS} value={row.rejection_reasons} onChange={(v) => set("rejection_reasons", v)} />
         </Field>
       </div>
-      <div className={cx("mt-3 rounded-md px-3 py-2 text-sm", b.ok ? "bg-forest-50 text-forest-800" : "bg-orange-50 text-orange-800")}>
+      <div className={cx("mt-3 rounded-md px-3 py-2 text-sm", b.ok ? "bg-forest-50 text-forest-800" : "bg-clay-100 text-clay-600")}>
         Mass balance: {Number.isNaN(b.sum) ? "enter whole grams" : `${exactGrams(b.sum)} of ${exactGrams(input.input_g)}`} {b.ok ? "✓ balanced" : "✗ usable + rejected + loss must equal input"}
       </div>
     </div>
@@ -92,7 +92,7 @@ function CorrectionForm({ code, inputs }: { code: string; inputs: any[] }) {
   return (
     <Card title="Submit a correction" subtitle="The original record is preserved; the change and its reason are appended to the ledger.">
       <div className="space-y-3">
-        <Field label="Source"><select className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" value={inputId} onChange={(e) => setInputId(e.target.value)}>
+        <Field label="Source"><select className="block w-full rounded-lg border border-sand-300 px-3 py-2 text-sm" value={inputId} onChange={(e) => setInputId(e.target.value)}>
           {inputs.map((i) => <option key={i.id} value={i.id}>Source {i.seq} · {i.lot_code}</option>)}
         </select></Field>
         <InputEditor input={current} row={row} onChange={setRow} />
@@ -141,7 +141,7 @@ export default function ProcessingDetail() {
           { key: "actual_g", header: "Collected", render: (i) => exactGrams(i.actual_g) },
           { key: "received_g", header: "Received", render: (i) => exactGrams(i.received_g) },
           { key: "usable_g", header: "Usable", render: (i) => exactGrams(i.usable_g) },
-          { key: "rejected_g", header: "Rejected", render: (i) => <span>{exactGrams(i.rejected_g)} {i.rejection_reasons.length > 0 && <span className="text-xs text-slate-500">({i.rejection_reasons.map(label).join(", ")})</span>}</span> },
+          { key: "rejected_g", header: "Rejected", render: (i) => <span>{exactGrams(i.rejected_g)} {i.rejection_reasons.length > 0 && <span className="text-xs text-charcoal-500">({i.rejection_reasons.map(label).join(", ")})</span>}</span> },
           { key: "loss_g", header: "Loss", render: (i) => exactGrams(i.loss_g) },
           { key: "verification", header: "Lot verification", render: (i) => <VerificationBadge level={i.verification} /> },
         ]} />

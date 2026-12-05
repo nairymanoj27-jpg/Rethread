@@ -21,8 +21,8 @@ export default function AdminDemo() {
         <div className="space-y-4">
           <Notice tone="warn">
             This permanently deletes ALL rows (users, lots, requests, batches, products, audit log) and recreates the deterministic demo data:
-            three compatible cotton lots (2,000 g + 1,000 g + 2,000 g), noise lots, two makers, one approved demo NGO with four demo collectors,
-            a pending NGO, a processor and one pre-completed demo product. Your admin session stays valid.
+            seven accounts (admin, tailor, household, NGO 1, NGO 2, collector 1, collector 2), three compatible cotton sources
+            (2,000 g + 1,000 g + 2,000 g), other noise lots and one pre-completed demo product. Your admin session stays valid.
           </Notice>
           <Field label='Type "RESET" to confirm'><Input value={confirm} onChange={(e) => setConfirm(e.target.value)} className="max-w-xs" /></Field>
           <Button variant="danger" disabled={confirm !== "RESET"} loading={reset.isPending} onClick={() => reset.mutate()}>Reset demo data</Button>
@@ -32,12 +32,12 @@ export default function AdminDemo() {
         {rec.data && <Notice tone={rec.data.ok ? "success" : "warn"}>Inventory reconciliation: {rec.data.ok ? `consistent across ${rec.data.lots_checked} lots` : "inconsistencies found"}.</Notice>}
       </Card>
       {demo.data?.enabled && (
-        <Card title="Demo accounts" subtitle={`Password for all: ${demo.data.password}`}>
+        <Card title="Demo accounts" subtitle="Sign in to any of these from the login page with one click.">
           <DataTable rows={demo.data.accounts} rowKey={(a) => a.username} columns={[
             { key: "username", header: "Username", render: (a) => <span className="font-mono text-xs">{a.username}</span> },
             { key: "display_name", header: "Name" },
             { key: "roles", header: "Roles", render: (a) => a.roles.map(label).join(", ") },
-            { key: "organisation_status", header: "Organisation", render: (a) => a.organisation_status ? label(a.organisation_status) : "—" },
+            { key: "organisation_name", header: "Organisation", render: (a) => a.organisation_name ?? "—" },
           ]} />
         </Card>
       )}

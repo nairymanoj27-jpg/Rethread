@@ -22,8 +22,8 @@ export default function CollectionBatches({ collectorView }: { collectorView?: b
         {q.isLoading ? <LoadingState /> : q.error ? <ErrorState error={q.error} /> : (
           <DataTable rows={q.data ?? []} empty="No collection batches yet" columns={[
             { key: "code", header: "Batch", render: (b) => <Link to={`/batches/${b.code}`} className="font-mono text-xs font-medium text-forest-700 underline">{b.code}</Link> },
-            { key: "request_title", header: "Request", render: (b) => <div><div>{b.request_title}</div><div className="font-mono text-xs text-slate-500">{b.request_code}</div></div> },
-            { key: "collector_name", header: "Collector", render: (b) => b.collector_name ? <span>{b.collector_name} <DemoBadge show={b.collector_is_demo} text="Demo collector" /></span> : <span className="text-orange-600">Unassigned</span> },
+            { key: "request_title", header: "Request", render: (b) => <div><div>{b.request_title}</div><div className="font-mono text-xs text-charcoal-500">{b.request_code}</div></div> },
+            { key: "collector_name", header: "Collector", render: (b) => b.collector_name ? <span>{b.collector_name} <DemoBadge show={b.collector_is_demo} text="Demo collector" /></span> : <span className="text-clay-600">Unassigned</span> },
             { key: "stops", header: "Stops done", render: (b) => `${b.stops_done}/${b.stops}` },
             { key: "planned_g", header: "Planned", render: (b) => grams(b.planned_g) },
             { key: "collected_g", header: "Collected", render: (b) => grams(b.collected_g) },

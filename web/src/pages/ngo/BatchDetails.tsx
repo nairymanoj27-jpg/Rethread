@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Button, Card, DemoBadge, ErrorState, Field, Input, KeyValue, LoadingState, Notice, PageHeader, Select, StatusBadge, Textarea, VerificationBadge } from "../../components/ui";
 import { MapView } from "../../components/MapView";
+import { QrCard } from "../../components/QrCard";
 import { WeightFlow } from "../../components/WeightBar";
 import { StopsReconciliation } from "../../components/Journey";
 import { api, uploadUrl } from "../../lib/api";
@@ -111,7 +112,7 @@ export default function BatchDetails() {
         <Card title="Batch" className="lg:col-span-1">
           <KeyValue items={[
             ["Hub", <span>{b.hub.name} <DemoBadge show={b.hub.is_demo} text="Demo hub" /></span>],
-            ["Collector", b.collector ? <span>{b.collector.display_name} <DemoBadge show={b.collector.is_demo} text="Demo collector" /></span> : <span className="text-orange-600">Not assigned</span>],
+            ["Collector", b.collector ? <span>{b.collector.display_name} <DemoBadge show={b.collector.is_demo} text="Demo collector" /></span> : <span className="text-clay-600">Not assigned</span>],
             ["Planned weight", exactGrams(b.planned_g)],
             ["Stops", `${b.totals.stops_collected} collected · ${b.totals.stops_skipped} skipped · ${b.totals.stops_total} total`],
             ["Created", dateTime(b.created_at)], ["Assigned", dateTime(b.assigned_at)],
@@ -130,7 +131,8 @@ export default function BatchDetails() {
       </div>
 
       {b.can_view_private && b.route && (
-        <Card title="Map and route">
+        <Card title="Map and route" actions={<details className="relative"><summary className="cursor-pointer list-none rounded-xl border border-sand-300 bg-white px-3 py-1.5 text-sm text-charcoal-700 hover:border-forest-300">Open on phone</summary>
+          <div className="absolute right-0 z-[600] mt-2 w-64"><QrCard code={b.code} path={`/batches/${b.code}`} title="Collection batch" caption="Scan to open this batch on the collector's phone (sign-in required)" /></div></details>}>
           <MapView hub={{ lat: b.hub.lat, lng: b.hub.lng, name: b.hub.name }} start={b.route.start} legs={b.route.legs_m}
             routeLabel={b.route.label} totalM={b.route.total_m}
             stops={b.stops.map((s: any) => ({ seq: s.seq, lat: s.pickup_lat, lng: s.pickup_lng, planned_g: s.planned_g, status: s.status, title: `${s.seller_name} · ${s.locality}` }))} />
@@ -163,7 +165,7 @@ export default function BatchDetails() {
             </Card>
           ))}
           <Card title="Weight reconciliation"><StopsReconciliation stops={b.stops} showPrivate /></Card>
-          {b.route && <p className="text-xs text-slate-500">Total suggested route ≈ {km(b.route.total_m)}. {b.route.note}</p>}
+          {b.route && <p className="text-xs text-charcoal-500">Total suggested route ≈ {km(b.route.total_m)}. {b.route.note}</p>}
         </div>
       ) : (
         <Card title="Pickup progress" subtitle="Exact pickup locations are private to the collector and hub staff.">

@@ -20,7 +20,7 @@ export default function NgoMap() {
             <ul className="space-y-1">
               {active.map((b) => (
                 <li key={b.code}>
-                  <button onClick={() => setPicked(b.code)} className={cx("w-full rounded-md px-3 py-2 text-left text-sm", b.code === code ? "bg-forest-50 ring-1 ring-forest-300" : "hover:bg-slate-50")}>
+                  <button onClick={() => setPicked(b.code)} className={cx("w-full rounded-md px-3 py-2 text-left text-sm", b.code === code ? "bg-forest-50 ring-1 ring-forest-300" : "hover:bg-sand-50")}>
                     <div className="font-mono text-xs">{b.code}</div>
                     <div className="flex items-center justify-between gap-2"><span>{grams(b.planned_g)} · {b.stops} stops</span><StatusBadge status={b.status} /></div>
                   </button>
@@ -30,7 +30,7 @@ export default function NgoMap() {
           </Card>
           <Card title={code ? <Link className="underline" to={`/batches/${code}`}>{code}</Link> : "Batch"}>
             {detail.isLoading ? <LoadingState /> : detail.error ? <ErrorState error={detail.error} /> : detail.data?.route ? (
-              <MapView hub={{ lat: detail.data.hub.lat, lng: detail.data.hub.lng, name: detail.data.hub.name }} start={detail.data.route.start}
+              <MapView key={code} hub={{ lat: detail.data.hub.lat, lng: detail.data.hub.lng, name: detail.data.hub.name }} start={detail.data.route.start}
                 legs={detail.data.route.legs_m} routeLabel={detail.data.route.label} totalM={detail.data.route.total_m} height={460}
                 stops={detail.data.stops.map((s: any) => ({ seq: s.seq, lat: s.pickup_lat, lng: s.pickup_lng, planned_g: s.planned_g, status: s.status, title: `${s.seller_name} · ${s.locality}` }))} />
             ) : <EmptyState title="Route not available for your role" />}

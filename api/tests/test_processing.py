@@ -56,3 +56,18 @@ def test_completed_processing_cannot_be_resubmitted(api):
     body = [{"input_id": i["id"], "usable_g": i["input_g"], "rejected_g": 0, "loss_g": 0} for i in inputs]
     r = api.post("ngo1", f"/api/processing/{flow['processing']}/complete", json={"inputs": body})
     assert r.status_code == 409
+
+
+def test_correction_can_change_request_fulfilment(api):
+    flow = run_demo_flow(api, stage="processed")
+    code = flow["processing"]
+    assert sql("SELECT status FROM material_requests WHERE code = %s", (flow["request"],))[0]["status"] \
+        == "partially_fulfilled"
+    # Re-sorting every rejected and lost pile into usable lifts 3,650 g to 4,610 g, above the 4,500 g threshold.
+    for i in _inputs(api, code):
+        r = api.post("ngo1", f"/api/processing/{code}/corrections", json={
+            "input_id": i["id"], "usable_g": i["input_g"], "rejected_g": 0, "loss_g": 0,
+            "reason": "Re-sorted rejected pile"})
+        assert r.status_code == 200, r.text
+    assert r.json()["request_status"] == "fulfilled"
+    assert sql("SELECT status FROM material_requests WHERE code = %s", (flow["request"],))[0]["status"] == "fulfilled"
