@@ -3,11 +3,10 @@ import threading
 
 import psycopg
 import pytest
-from conftest import new_cotton_request, sql
+from conftest import new_cotton_request, register_maker, sql
 
 from app import db
 from app.security import load_user
-from app.seed import uid
 from app.services.allocation import allocate_request
 
 
@@ -18,7 +17,7 @@ def _run_parallel(jobs):
     def worker(i, username, code):
         try:
             with db.pool.connection() as conn:
-                user = load_user(conn, uid(username))
+                user = load_user(conn, conn.execute("SELECT id FROM users WHERE username = %s", (username,)).fetchone()["id"])
                 barrier.wait()
                 results[i] = allocate_request(conn, code, user)
         except Exception as exc:  # pragma: no cover - surfaced by the assertion below
@@ -41,9 +40,10 @@ def _assert_inventory_consistent():
 
 
 def test_two_makers_compete_for_same_lots(api):
-    a = new_cotton_request(api, maker="maker.priya", tolerance_pct=0)
-    b = new_cotton_request(api, maker="maker.kavya", tolerance_pct=0)
-    results = _run_parallel([("maker.priya", a), ("maker.kavya", b)])
+    a = new_cotton_request(api, maker="ngo2", tolerance_pct=0)
+    other = register_maker(api)
+    b = new_cotton_request(api, maker=other, tolerance_pct=0)
+    results = _run_parallel([("ngo2", a), (other, b)])
     total = sum(r["allocated_g"] for r in results)
     # Only 8,000 g of clean, eligible cotton exists in the seed.
     assert total == 8000
@@ -58,7 +58,7 @@ def test_two_makers_compete_for_same_lots(api):
 
 def test_double_click_same_request_reserves_once(api):
     code = new_cotton_request(api)
-    results = _run_parallel([("maker.priya", code)] * 5)
+    results = _run_parallel([("ngo2", code)] * 5)
     assert sum(len(r["new_allocations"]) for r in results) == 3
     assert sum(1 for r in results if r["idempotent_repeat"]) == 4
     req = sql("SELECT allocated_g FROM material_requests WHERE code = %s", (code,))[0]

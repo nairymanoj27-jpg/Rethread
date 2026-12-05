@@ -1,6 +1,6 @@
 import json
 
-from conftest import run_demo_flow
+from conftest import register_maker, run_demo_flow
 from test_privacy import PRIVATE_MARKERS
 
 
@@ -39,10 +39,10 @@ def test_archived_or_unknown_products_are_not_public(api):
 
 def test_product_cannot_exceed_usable_material(api):
     flow = run_demo_flow(api, stage="processed")
-    r = api.post("maker.priya", "/api/products", json={
+    r = api.post("ngo2", "/api/products", json={
         "processing_code": flow["processing"], "title": "Too big", "product_type": "other", "material_used_g": 99999})
     assert r.status_code == 400
-    r = api.post("maker.kavya", "/api/products", json={
+    r = api.post(register_maker(api), "/api/products", json={
         "processing_code": flow["processing"], "title": "Not mine", "product_type": "other", "material_used_g": 100})
     assert r.status_code == 403
 

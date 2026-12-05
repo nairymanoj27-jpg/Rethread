@@ -260,6 +260,31 @@ def assign(code: str, body: AssignBody, user: CurrentUser = Depends(require_admi
     return result
 
 
+@router.get("/map")
+def network_map(user: CurrentUser = Depends(require_admin), conn=Depends(get_conn)):
+    """Everything with a location: lots (by status), hubs and active collection batches."""
+    lots = conn.execute(
+        """SELECT l.code, l.fabric_family, l.colour, l.status, l.available_g, l.estimated_g, l.locality,
+                  l.pickup_lat AS lat, l.pickup_lng AS lng, u.display_name AS seller_name, sp.category AS seller_category
+           FROM material_lots l JOIN users u ON u.id = l.seller_id JOIN seller_profiles sp ON sp.user_id = l.seller_id
+           WHERE l.status <> 'withdrawn' ORDER BY l.created_at""").fetchall()
+    hubs = conn.execute(
+        """SELECT h.name, h.locality, h.lat, h.lng, h.is_demo, o.name AS organisation_name, o.approval_status
+           FROM hubs h JOIN organisations o ON o.id = h.organisation_id""").fetchall()
+    collectors = conn.execute(
+        """SELECT u.display_name, c.start_lat AS lat, c.start_lng AS lng, c.capacity_g, c.is_available
+           FROM collectors c JOIN users u ON u.id = c.user_id""").fetchall()
+    batches = conn.execute(
+        """SELECT b.code, b.status, b.planned_g,
+                  json_agg(json_build_object('seq', s.seq, 'lat', l.pickup_lat, 'lng', l.pickup_lng) ORDER BY s.seq) AS stops,
+                  h.lat AS hub_lat, h.lng AS hub_lng
+           FROM collection_batches b JOIN collection_stops s ON s.batch_id = b.id
+           JOIN material_lots l ON l.id = s.lot_id JOIN hubs h ON h.id = b.hub_id
+           WHERE b.status IN ('proposed','assigned','in_progress','collected')
+           GROUP BY b.id, h.lat, h.lng""").fetchall()
+    return {"lots": lots, "hubs": hubs, "collectors": collectors, "batches": batches}
+
+
 @router.get("/collectors")
 def collectors(user: CurrentUser = Depends(require_admin), conn=Depends(get_conn)):
     return conn.execute(

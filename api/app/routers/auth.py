@@ -3,7 +3,7 @@ from typing import Annotated, Union
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from ..config import settings
 from ..db import get_conn
@@ -16,8 +16,6 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 Registration = Annotated[Union[SellerRegistration, MakerRegistration, NgoRegistration],
                          Field(discriminator="account_type")]
-
-DEMO_PASSWORD_HINT = "demo1234"
 
 
 def profile_for(conn: psycopg.Connection, user: CurrentUser) -> dict:
@@ -104,14 +102,37 @@ def me(user: CurrentUser = Depends(get_current_user), conn: psycopg.Connection =
 
 @router.get("/demo-accounts")
 def demo_accounts(conn: psycopg.Connection = Depends(get_conn)):
+    """Lists the seeded demo accounts (DEMO_MODE only). No passwords are returned."""
     if not settings.demo_mode:
         return {"enabled": False, "accounts": []}
     rows = conn.execute(
         """SELECT u.username, u.display_name, array_agg(r.role ORDER BY r.role) AS roles,
-                  o.approval_status AS organisation_status
+                  o.name AS organisation_name, sp.category AS seller_category, mp.maker_type
            FROM users u JOIN user_roles r ON r.user_id = u.id
            LEFT JOIN organisations o ON o.id = u.organisation_id
-           WHERE u.is_demo GROUP BY u.id, o.approval_status ORDER BY min(r.role), u.username"""
+           LEFT JOIN seller_profiles sp ON sp.user_id = u.id
+           LEFT JOIN maker_profiles mp ON mp.user_id = u.id
+           WHERE u.is_demo AND u.status = 'active'
+           GROUP BY u.id, o.name, sp.category, mp.maker_type ORDER BY u.created_at, u.username"""
     ).fetchall()
-    return {"enabled": True, "password": DEMO_PASSWORD_HINT, "accounts": rows,
+    return {"enabled": True, "accounts": rows,
             "notice": "Demonstration accounts. All people, organisations and locations are fictional."}
+
+
+class DemoLoginBody(BaseModel):
+    username: str
+
+
+@router.post("/demo-login")
+def demo_login(body: DemoLoginBody, conn: psycopg.Connection = Depends(get_conn)):
+    """One-click sign-in for seeded demo accounts. Disabled unless DEMO_MODE=true, and
+    only works for accounts flagged is_demo, so real accounts always need a password."""
+    if not settings.demo_mode:
+        raise HTTPException(status_code=404, detail="Demo login is disabled")
+    row = conn.execute("SELECT id FROM users WHERE username = %s AND is_demo AND status = 'active'",
+                       (body.username.strip().lower(),)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Unknown demo account")
+    user = load_user(conn, row["id"])
+    return {"access_token": create_token(user.id), "token_type": "bearer",
+            "expires_in_hours": settings.jwt_ttl_hours, "user": user.public_dict()}

@@ -61,76 +61,76 @@ def main() -> None:
         c.call("POST", "/api/admin/demo/reset", "admin", {"confirm": "RESET"})
         step("demo data reset")
 
-    for user, home in [("seller.asha", "/api/seller/summary"), ("maker.priya", "/api/maker/summary"),
-                       ("ngo.manager", "/api/ngo/summary"), ("collector.arjun", "/api/batches"),
-                       ("processor.lakshmi", "/api/processing"), ("admin", "/api/admin/overview")]:
+    for user, home in [("household", "/api/seller/summary"), ("tailor", "/api/seller/summary"), ("ngo2", "/api/maker/summary"),
+                       ("ngo1", "/api/ngo/summary"), ("collector1", "/api/batches"), ("collector2", "/api/batches"),
+                       ("ngo1", "/api/processing"), ("admin", "/api/admin/overview")]:
         c.call("GET", home, user)
-    step("all six demo roles log in and reach their dashboards")
-    c.call("GET", "/api/admin/overview", "maker.priya", expect=403)
+    step("all seven demo accounts log in and reach their dashboards")
+    c.call("GET", "/api/admin/overview", "ngo2", expect=403)
     step("maker blocked from admin API (403)")
 
-    req = c.call("POST", "/api/requests", "maker.priya", {
+    req = c.call("POST", "/api/requests", "ngo2", {
         "title": "Patchwork Tote Bag Material", "intended_use": "Patchwork tote bag", "preferred_fabric": "cotton",
         "preferred_colours": ["blue", "red"], "preferred_formats": ["large_patch", "medium_patch"],
         "acceptable_conditions": ["clean_dry"], "required_g": 5000, "tolerance_pct": 10}, expect=201)["code"]
     step(f"maker created request {req} for 5,000 g cotton")
 
-    m = c.call("GET", f"/api/requests/{req}/matches", "maker.priya")
+    m = c.call("GET", f"/api/requests/{req}/matches", "ngo2")
     planned = sorted(x["planned_g"] for x in m["matches"] if x["planned_g"])
     assert planned == [1000, 2000, 2000], planned
     assert "pickup_address" not in json.dumps(m) and "+91" not in json.dumps(m)
     step(f"matching planned {planned} g from {len(planned)} lots, {m['excluded_count']} lots excluded with reasons")
 
-    alloc = c.call("POST", f"/api/requests/{req}/allocate", "maker.priya")
+    alloc = c.call("POST", f"/api/requests/{req}/allocate", "ngo2")
     assert alloc["allocated_g"] == 5000 and alloc["collection"]["assignment"]["assigned"], alloc
     batch = alloc["collection"]["batch_code"]
     step(f"reserved 5,000 g transactionally; batch {batch}: {alloc['collection']['assignment']['note']}")
-    again = c.call("POST", f"/api/requests/{req}/allocate", "maker.priya")
+    again = c.call("POST", f"/api/requests/{req}/allocate", "ngo2")
     assert again["idempotent_repeat"] and again["allocated_g"] == 5000
     step("second allocate call is idempotent")
 
-    other = c.call("POST", "/api/requests", "maker.kavya", {
+    other = c.call("POST", "/api/requests", "ngo2", {
         "title": "Competing request", "intended_use": "Test", "preferred_fabric": "cotton",
         "preferred_colours": ["blue", "red"], "required_g": 5000}, expect=201)["code"]
-    o = c.call("POST", f"/api/requests/{other}/allocate", "maker.kavya")
+    o = c.call("POST", f"/api/requests/{other}/allocate", "ngo2")
     taken = {a["lot_code"] for a in o["new_allocations"]}
     mine = {x["lot_code"] for x in m["matches"] if x["planned_g"]}
     assert not (taken & mine), "competing request reserved the same lots"
-    c.call("POST", f"/api/requests/{other}/cancel", "maker.kavya")
+    c.call("POST", f"/api/requests/{other}/cancel", "ngo2")
     step(f"competing request could not touch the reserved lots (got {o['allocated_g']} g elsewhere), then cancelled")
 
-    b = c.call("GET", f"/api/batches/{batch}", "collector.arjun")
+    b = c.call("GET", f"/api/batches/{batch}", "collector1")
     assert b["route"]["label"] == "Suggested route (nearest-neighbour heuristic)"
     for s in b["stops"]:
         actual = 1850 if s["planned_g"] == 2000 else s["planned_g"]
-        c.call("POST", f"/api/batches/{batch}/stops/{s['id']}/arrive", "collector.arjun")
-        c.call("POST", f"/api/batches/{batch}/stops/{s['id']}/collect", "collector.arjun", {
+        c.call("POST", f"/api/batches/{batch}/stops/{s['id']}/arrive", "collector1")
+        c.call("POST", f"/api/batches/{batch}/stops/{s['id']}/collect", "collector1", {
             "actual_g": actual, "observed_condition": "clean_dry",
             "discrepancy_reason": "Supplier estimate was high" if actual != s["planned_g"] else None})
     step("collector recorded actual weights at 3 stops")
 
-    b = c.call("GET", f"/api/batches/{batch}", "ngo.manager")
+    b = c.call("GET", f"/api/batches/{batch}", "ngo1")
     for s in b["stops"]:
-        c.call("POST", f"/api/batches/{batch}/stops/{s['id']}/receive", "ngo.manager", {
+        c.call("POST", f"/api/batches/{batch}/stops/{s['id']}/receive", "ngo1", {
             "received_g": s["actual_g"] - 30, "received_condition": "clean_dry", "inspection_notes": "Dry and sorted"})
-    prc = c.call("POST", f"/api/batches/{batch}/finalize-receiving", "ngo.manager")["processing_code"]
+    prc = c.call("POST", f"/api/batches/{batch}/finalize-receiving", "ngo1")["processing_code"]
     step(f"hub recorded received weights; processing batch {prc} created")
 
-    p = c.call("GET", f"/api/processing/{prc}", "processor.lakshmi")
+    p = c.call("GET", f"/api/processing/{prc}", "ngo1")
     inputs = [{"input_id": i["id"], "usable_g": i["input_g"] - 320, "rejected_g": 250, "loss_g": 70,
                "rejection_reasons": ["stained"], "verified_fabric": "cotton"} for i in p["inputs"]]
-    done = c.call("POST", f"/api/processing/{prc}/complete", "processor.lakshmi", {"inputs": inputs})
+    done = c.call("POST", f"/api/processing/{prc}/complete", "ngo1", {"inputs": inputs})
     assert done["input_g"] == done["usable_g"] + done["rejected_g"] + done["loss_g"]
     step(f"processor: input {done['input_g']} = usable {done['usable_g']} + rejected {done['rejected_g']} + loss {done['loss_g']}")
 
-    prod = c.call("POST", "/api/products", "maker.priya", {
+    prod = c.call("POST", "/api/products", "ngo2", {
         "processing_code": prc, "title": "Patchwork Tote Bag", "product_type": "patchwork_bag",
         "description": "Tote bag from three recovered cotton sources", "quantity": 3, "material_used_g": 2400}, expect=201)["code"]
     step(f"maker created product {prod}")
 
     pp = c.call("GET", f"/api/public/passport/{prod}")
     text = json.dumps(pp)
-    for secret in ("pickup_address", "+91", "Demo address", "Arjun", "Asha", "seller_id"):
+    for secret in ("pickup_address", "+91", "Demo address", "Arjun", "Asha", "Ravi Tailors", "seller_id"):
         assert secret not in text, secret
     mat = pp["material"]
     step(f"public passport: {mat['source_count']} sources, allocated {mat['allocated_g']} → collected {mat['collected_g']} "

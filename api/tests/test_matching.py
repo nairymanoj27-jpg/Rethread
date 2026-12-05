@@ -71,10 +71,10 @@ def test_insufficient_quantity_leaves_shortfall():
 
 def test_demo_scenario_matching_plan(api):
     code = new_cotton_request(api)
-    body = api.get("maker.priya", f"/api/requests/{code}/matches").json()
+    body = api.get("ngo2", f"/api/requests/{code}/matches").json()
     planned = {m["lot_code"]: m["planned_g"] for m in body["matches"] if m["planned_g"]}
-    assert planned == {lot_code_of("seller.asha"): 2000, lot_code_of("seller.ravi"): 1000,
-                       lot_code_of("seller.meena"): 2000}
+    assert planned == {lot_code_of("household"): 2000, lot_code_of("tailor", colour="red"): 1000,
+                       lot_code_of("tailor", colour="blue"): 2000}
     assert body["shortfall_g"] == 0
     assert all(m["explanation"] for m in body["matches"])
     reasons = {e["reason"] for e in body["excluded_summary"]}

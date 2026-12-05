@@ -50,7 +50,7 @@ COTTON_REQUEST = {
 
 
 class Api:
-    """Thin wrapper: api.post("maker.priya", "/api/requests", json=...)."""
+    """Thin wrapper: api.post("ngo2", "/api/requests", json=...)."""
 
     def __init__(self, client: TestClient):
         self.client = client
@@ -100,14 +100,32 @@ def sql(query: str, params=()):
         return conn.execute(query, params).fetchall()
 
 
-def lot_code_of(seller: str, fabric: str = "cotton", condition: str = "clean_dry") -> str:
+def lot_code_of(seller: str, fabric: str = "cotton", condition: str = "clean_dry", colour: str | None = None) -> str:
     rows = sql("""SELECT l.code FROM material_lots l JOIN users u ON u.id = l.seller_id
-                  WHERE u.username = %s AND l.fabric_family = %s AND l.condition = %s""", (seller, fabric, condition))
-    assert len(rows) == 1
+                  WHERE u.username = %s AND l.fabric_family = %s AND l.condition = %s
+                    AND (%s::text IS NULL OR l.colour = %s)""", (seller, fabric, condition, colour, colour))
+    assert len(rows) == 1, rows
     return rows[0]["code"]
 
 
-def new_cotton_request(api: Api, maker: str = "maker.priya", **overrides) -> str:
+DEMO_SOURCES = (("household", None), ("tailor", "red"), ("tailor", "blue"))
+
+
+def demo_source_codes() -> list[str]:
+    return [lot_code_of(s, colour=c) for s, c in DEMO_SOURCES]
+
+
+def register_maker(api: "Api", username: str = "maker.two") -> str:
+    """A second maker for cross-ownership tests (the seed has only NGO 2 as maker)."""
+    r = api.client.post("/api/auth/register", json={
+        "account_type": "maker", "username": username, "password": "demo1234", "name": "Second Maker",
+        "maker_type": "artist", "locality": "Vijayanagar"})
+    assert r.status_code == 201, r.text
+    api._tokens[username] = r.json()["access_token"]
+    return username
+
+
+def new_cotton_request(api: Api, maker: str = "ngo2", **overrides) -> str:
     r = api.post(maker, "/api/requests", json={**COTTON_REQUEST, **overrides})
     assert r.status_code == 201, r.text
     return r.json()["code"]
@@ -118,17 +136,17 @@ def run_demo_flow(api: Api, stage: str = "product") -> dict:
     out: dict = {}
     code = new_cotton_request(api)
     out["request"] = code
-    alloc = api.post("maker.priya", f"/api/requests/{code}/allocate").json()
+    alloc = api.post("ngo2", f"/api/requests/{code}/allocate").json()
     out["allocation"] = alloc
     batch_code = alloc["collection"]["batch_code"]
     out["batch"] = batch_code
     if stage == "batch":
         return out
-    batch = api.get("collector.arjun", f"/api/batches/{batch_code}").json()
+    batch = api.get("collector1", f"/api/batches/{batch_code}").json()
     collected = {}
     for stop in batch["stops"]:
         actual = stop["planned_g"] - 150 if stop["planned_g"] == 2000 else stop["planned_g"]
-        r = api.post("collector.arjun", f"/api/batches/{batch_code}/stops/{stop['id']}/collect",
+        r = api.post("collector1", f"/api/batches/{batch_code}/stops/{stop['id']}/collect",
                      json={"actual_g": actual, "observed_condition": "clean_dry",
                            "discrepancy_reason": "Supplier estimate was high" if actual != stop["planned_g"] else None})
         assert r.status_code == 200, r.text
@@ -136,28 +154,28 @@ def run_demo_flow(api: Api, stage: str = "product") -> dict:
     if stage == "collected":
         return out
     for stop_id, actual in collected.items():
-        r = api.post("ngo.manager", f"/api/batches/{batch_code}/stops/{stop_id}/receive",
+        r = api.post("ngo1", f"/api/batches/{batch_code}/stops/{stop_id}/receive",
                      json={"received_g": actual - 30, "received_condition": "clean_dry",
                            "inspection_notes": "Dry, sorted"})
         assert r.status_code == 200, r.text
-    fin = api.post("ngo.manager", f"/api/batches/{batch_code}/finalize-receiving")
+    fin = api.post("ngo1", f"/api/batches/{batch_code}/finalize-receiving")
     assert fin.status_code == 200, fin.text
     out["processing"] = fin.json()["processing_code"]
     if stage == "received":
         return out
-    detail = api.get("processor.lakshmi", f"/api/processing/{out['processing']}").json()
+    detail = api.get("ngo1", f"/api/processing/{out['processing']}").json()
     inputs = []
     for i in detail["inputs"]:
         rejected, loss = 250, 70
         inputs.append({"input_id": i["id"], "usable_g": i["input_g"] - rejected - loss, "rejected_g": rejected,
                        "loss_g": loss, "rejection_reasons": ["stained"], "verified_fabric": "cotton"})
-    r = api.post("processor.lakshmi", f"/api/processing/{out['processing']}/complete",
+    r = api.post("ngo1", f"/api/processing/{out['processing']}/complete",
                  json={"inputs": inputs, "notes": "Sorted and pressed"})
     assert r.status_code == 200, r.text
     out["processed"] = r.json()
     if stage == "processed":
         return out
-    r = api.post("maker.priya", "/api/products", json={
+    r = api.post("ngo2", "/api/products", json={
         "processing_code": out["processing"], "title": "Patchwork Tote Bag", "product_type": "patchwork_bag",
         "description": "Tote made from three recovered cotton sources", "care_instructions": "Hand wash",
         "quantity": 4, "material_used_g": 3000})
