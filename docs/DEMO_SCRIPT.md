@@ -1,6 +1,7 @@
 # Demo script (about 7 minutes)
 
-**Before you present:** Admin → Demo Controls → type `RESET`. If anyone will scan the QR with a phone, either open the app at `http://<laptop-LAN-IP>:5173`, or start a public tunnel with `ngrok http 5173` and open the app at the ngrok URL (one tunnel is enough, because Vite proxies `/api` to the backend). The QR code uses whichever address the app is opened on. Have the denim demo product ready as a fallback: Products → "Patchwork Denim Pouch (demo)".
+**Before you present:** Admin → Demo Controls → type `RESET`. If anyone will scan the QR with a phone, either open the app at `http://<laptop-LAN-IP>:5173`, or start a public tunnel. Use the optimised build, because the dev server sends ~200 module files and the free ngrok tunnel drops them (ERR_NGROK_3004):
+`docker compose --profile public up -d --build web-public`, then `ngrok http 127.0.0.1:4173`. Open the app at the ngrok URL; one tunnel is enough because `/api` is proxied. The QR code uses whichever address the app is opened on. Have the denim demo product ready as a fallback: Products → "Patchwork Denim Pouch (demo)".
 
 | # | Log in as | Do | Say |
 |---|---|---|---|

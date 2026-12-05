@@ -52,6 +52,20 @@ services:
     depends_on:
       - api
 
+  # Optimised build for public sharing (ngrok). Start with:
+  #   docker compose --profile public up -d --build web-public
+  #   ngrok http 127.0.0.1:4173
+  web-public:
+    build: ./web
+    profiles: ["public"]
+    command: sh -c "npm run build && npx vite preview"
+    environment:
+      API_PROXY_TARGET: http://api:8000
+    ports:
+      - "4173:4173"
+    depends_on:
+      - api
+
 volumes:
   db_data:
   uploads:
