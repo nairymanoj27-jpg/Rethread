@@ -76,6 +76,10 @@ def activate_pickup(conn: psycopg.Connection, admin: CurrentUser, lot_codes: lis
               {"lots": codes, "total_g": total, "collector": collector_user_id})
 
         batch = create_collection_batch(conn, req["id"], admin)
+        if not collector_user_id and not batch["assignment"]["assigned"]:
+            # Refuse rather than leave every selected lot reserved by a batch nobody can collect.
+            raise conflict("No collector can take this round in one trip. Select fewer lots or kilograms, or free "
+                           "up a collector. " + batch["assignment"]["note"])
         if collector_user_id:  # the admin picked a collector instead of the automatic choice
             batch_id = conn.execute("SELECT id FROM collection_batches WHERE code = %s",
                                     (batch["batch_code"],)).fetchone()["id"]

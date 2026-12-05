@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth, type Role } from "../lib/auth";
 import { useCart } from "../lib/cart";
+import { LanguageSwitch, t } from "../lib/i18n";
 import { label } from "../lib/format";
 import { cx, DemoBadge } from "./ui";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -88,7 +89,7 @@ function NavItemLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => v
       {({ isActive }) => (<>
         {isActive && <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-sage-300" />}
         <span className={cx("transition", isActive ? "text-sage-200" : "text-forest-200/70 group-hover:text-sage-200")}>{item.icon}</span>
-        {item.label}
+        {t(item.label)}
       </>)}
     </NavLink>
   );
@@ -102,12 +103,12 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <nav className="flex flex-col gap-6 px-3 py-5" aria-label="Main">
       {roles.map((role) => (
         <div key={role}>
-          <div className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-sage-300/70">{NAV[role].title}</div>
+          <div className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-sage-300/70">{t(NAV[role].title)}</div>
           <ul className="space-y-0.5">{NAV[role].items.map((item) => <li key={item.to}><NavItemLink item={item} onNavigate={onNavigate} /></li>)}</ul>
         </div>
       ))}
       <div>
-        <div className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-sage-300/70">Account</div>
+        <div className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-sage-300/70">{t("Account")}</div>
         <ul className="space-y-0.5">
           {[{ to: "/history", label: "History", icon: <I.IconClock /> }, { to: "/profile", label: "Profile", icon: <I.IconUser /> },
             { to: "/shop", label: "Marketplace", icon: <I.IconLeaf /> }].map((i) => <li key={i.to}><NavItemLink item={i} onNavigate={onNavigate} /></li>)}
@@ -163,11 +164,12 @@ export function AppLayout({ children }: { children?: ReactNode }) {
           </div>
           {user && (
             <div className="flex items-center gap-3 text-sm">
-              <DemoBadge show={user.is_demo} text="Demo account" />
+              <LanguageSwitch />
+              <DemoBadge show={user.is_demo} text={t("Demo account")} />
               <span className="hidden font-medium text-charcoal-700 sm:inline">{user.display_name}</span>
               <button onClick={() => { logout(); navigate("/login"); }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-sand-300 bg-white px-3 py-1.5 text-sm text-charcoal-700 transition hover:border-forest-300 hover:text-forest-700">
-                <I.IconLogout size={16} /><span className="hidden sm:inline">Log out</span>
+                <I.IconLogout size={16} /><span className="hidden sm:inline">{t("Log out")}</span>
               </button>
             </div>
           )}
@@ -203,6 +205,7 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
           <Logo />
           <nav className="flex items-center gap-1 text-sm sm:gap-2">
+            <LanguageSwitch className="hidden sm:inline-flex" />
             <Link to="/about#how" className="hidden rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700 md:block">How it works</Link>
             <Link to="/impact" className="rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700">Impact</Link>
             <Link to="/shop" className="rounded-lg px-3 py-2 font-medium text-charcoal-700 hover:text-forest-700">Shop</Link>

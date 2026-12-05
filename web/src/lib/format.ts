@@ -1,3 +1,5 @@
+import { vocab } from "./i18n";
+
 // Formatting helpers and human labels for controlled vocabularies.
 
 export function grams(g?: number | null): string {
@@ -74,6 +76,8 @@ const LABELS: Record<string, string> = {
 
 export function label(v?: string | null): string {
   if (!v) return "—";
+  const translated = vocab(v);
+  if (translated) return translated;
   if (LABELS[v]) return LABELS[v];
   const s = v.replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);

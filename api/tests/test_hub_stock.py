@@ -76,3 +76,11 @@ def test_hub_stock_is_claimed_once_and_becomes_the_makers_material(api):
         "material_used_g": 1000, "price_inr": 499})
     assert r.status_code == 201, r.text
     assert any(p["code"] == r.json()["code"] for p in api.client.get("/api/shop/products").json())
+
+
+def test_round_nobody_can_carry_is_refused_and_reserves_nothing(api):
+    lots = api.get("admin", "/api/admin/pickup-candidates").json()["lots"]
+    codes = [l["code"] for l in lots]  # every waiting lot: more stops and kilograms than any collector takes
+    r = _activate(api, codes)
+    assert r.status_code == 409 and "No collector can take this round" in r.json()["detail"]
+    assert sql("SELECT count(*) AS n FROM material_lots WHERE code = ANY(%s) AND allocated_g > 0", (codes,))[0]["n"] == 0
