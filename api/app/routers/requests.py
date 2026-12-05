@@ -13,6 +13,7 @@ from ..services.allocation import (
 from ..services.audit import audit
 from ..services.collection import batch_detail, create_collection_batch
 from ..services.matching import preview_matches
+from ..services.pricing import maker_estimate
 
 router = APIRouter(prefix="/api", tags=["maker"])
 maker_only = require_roles("maker")
@@ -95,6 +96,7 @@ def request_details(code: str, user: CurrentUser = Depends(maker_only), conn=Dep
     return {
         "request": public_req,
         "sufficiency_threshold_g": sufficiency_threshold(req),
+        "pricing": maker_estimate(req["required_g"]),
         "allocations": allocations,
         "batch": batch_detail(conn, batch, user) if batch else None,
         "products": products,

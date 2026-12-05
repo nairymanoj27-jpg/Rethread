@@ -187,7 +187,8 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
           <Logo />
           <nav className="flex items-center gap-1 text-sm sm:gap-2">
             <Link to="/about#how" className="hidden rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700 md:block">How it works</Link>
-            <Link to="/products" className="rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700">Products</Link>
+            <Link to="/impact" className="rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700">Impact</Link>
+            <Link to="/products" className="hidden rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700 sm:block">Products</Link>
             {user ? <Link to="/" className="rounded-xl bg-forest-600 px-4 py-2 font-medium text-white shadow-sm hover:bg-forest-700">Dashboard</Link>
               : <><Link to="/login" className="rounded-lg px-3 py-2 text-charcoal-600 hover:text-forest-700">Log in</Link>
                 <Link to="/register" className="rounded-xl bg-forest-600 px-4 py-2 font-medium text-white shadow-sm hover:bg-forest-700">Join</Link></>}
@@ -209,7 +210,7 @@ function Footer() {
           <p className="mt-4 max-w-sm text-sm text-forest-200/80">Demand-driven circular textile recovery. Scattered offcuts from homes and tailoring shops, combined into material makers can actually use, with a traceable journey.</p>
         </div>
         {[
-          ["Platform", [["How it works", "/about#how"], ["Product showcase", "/products"], ["Material passports", "/products"]]],
+          ["Platform", [["How it works", "/about#how"], ["Live impact", "/impact"], ["Product showcase", "/products"], ["Your data & privacy", "/privacy"]]],
           ["Participate", [["Supply offcuts", "/register"], ["Request material", "/register"], ["Become a collection partner", "/register"]]],
           ["Project", [["Log in", "/login"], ["Demo accounts", "/login"], ["Source on GitHub", "https://github.com/nevil06/Rethread"]]],
         ].map(([title, links]) => (

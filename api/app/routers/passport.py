@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from ..db import get_conn
 from ..errors import not_found
 from ..services import uploads
-from ..services.impact import recorded_totals
+from ..services.impact import impact_report, recorded_totals
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -80,6 +80,12 @@ def passport(code: str, conn: psycopg.Connection = Depends(get_conn)):
 @router.get("/public/stats")
 def public_stats(conn: psycopg.Connection = Depends(get_conn)):
     return recorded_totals(conn)
+
+
+@router.get("/public/impact")
+def public_impact(conn: psycopg.Connection = Depends(get_conn)):
+    """Aggregates only: no names, addresses or per-person figures."""
+    return impact_report(conn)
 
 
 @router.get("/uploads/{name}")

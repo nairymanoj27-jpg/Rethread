@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, type UseFormRegisterReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button, Card, ChipSelect, Field, Input, Select, Textarea, cx } from "../components/ui";
 import { api } from "../lib/api";
 import { homePath, useAuth, type User } from "../lib/auth";
@@ -13,7 +13,23 @@ type AccountType = "seller" | "maker" | "ngo";
 const base = {
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9_.-]{3,40}$/, "3-40 characters: lowercase letters, digits, . _ -"),
   password: z.string().min(8, "At least 8 characters"),
+  consent: z.literal(true, { errorMap: () => ({ message: "Please agree to the privacy notice to continue" }) }),
 };
+
+/** Explicit, unticked-by-default consent. The API refuses registration without it. */
+function Consent({ reg, error }: { reg: UseFormRegisterReturn; error?: string }) {
+  return (
+    <div className="sm:col-span-2">
+      <label className="flex items-start gap-2.5 rounded-xl border border-sand-200 bg-sand-50 p-3 text-sm text-charcoal-700">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 accent-forest-600" aria-invalid={!!error} {...reg} />
+        <span>I agree that Rethread stores the details above to run pickups and payouts, as explained in the{" "}
+          <Link to="/privacy" target="_blank" className="font-medium text-forest-700 underline">privacy notice</Link>.
+          My address and phone are shown only to the assigned collector, hub staff and admin, never publicly.</span>
+      </label>
+      {error && <p className="mt-1 text-xs text-red-600" role="alert">{error}</p>}
+    </div>
+  );
+}
 
 const sellerSchema = z.object({
   ...base,
@@ -101,6 +117,7 @@ function SellerForm() {
       <Field label="Pickup longitude" error={errors.lng?.message}><Input type="number" step="any" {...register("lng")} /></Field>
       <div className="sm:col-span-2 -mt-2"><button type="button" onClick={useDevice} className="text-xs font-medium text-forest-700 underline">Use my device location</button></div>
       <div className="sm:col-span-2"><Field label="Preferred collection availability"><Input placeholder="e.g. Weekdays after 4 pm" {...register("availability")} /></Field></div>
+      <Consent reg={register("consent")} error={errors.consent?.message} />
       {error && <p className="text-sm text-red-600 sm:col-span-2" role="alert">{error}</p>}
       <div className="sm:col-span-2"><Button type="submit" loading={isSubmitting}>Create seller account</Button></div>
     </form>
@@ -132,6 +149,7 @@ function MakerForm() {
       <div className="sm:col-span-2"><Field label="Preferred material categories">
         <Controller control={control} name="preferred_fabrics" render={({ field }) => <ChipSelect options={FABRICS} value={field.value} onChange={field.onChange} />} />
       </Field></div>
+      <Consent reg={register("consent")} error={errors.consent?.message} />
       {error && <p className="text-sm text-red-600 sm:col-span-2" role="alert">{error}</p>}
       <div className="sm:col-span-2"><Button type="submit" loading={isSubmitting}>Create maker account</Button></div>
     </form>
@@ -161,6 +179,7 @@ function NgoForm() {
       <Field label="Collection capacity (kg / week)"><Input type="number" min={0} {...register("collection_capacity_kg")} /></Field>
       <Field label="Number of collectors"><Input type="number" min={0} {...register("collectors_count")} /></Field>
       <div className="sm:col-span-2"><Field label="Hub details (if any)"><Textarea {...register("hub_details")} /></Field></div>
+      <Consent reg={register("consent")} error={errors.consent?.message} />
       {error && <p className="text-sm text-red-600 sm:col-span-2" role="alert">{error}</p>}
       <div className="sm:col-span-2"><Button type="submit" loading={isSubmitting}>Submit for approval</Button></div>
     </form>

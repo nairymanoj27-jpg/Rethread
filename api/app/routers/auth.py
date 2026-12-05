@@ -15,6 +15,8 @@ from ..services.audit import audit
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 _DUMMY_HASH = hash_password("timing-equaliser-not-a-real-password")
+# Bump when the wording of the privacy notice (web/src/pages/Privacy.tsx) changes.
+PRIVACY_NOTICE_VERSION = "2026-12-05"
 
 Registration = Annotated[Union[SellerRegistration, MakerRegistration, NgoRegistration],
                          Field(discriminator="account_type")]
@@ -73,9 +75,10 @@ def register(body: Registration, conn: psycopg.Connection = Depends(get_conn)):
         display_name = body.name
 
     user_id = conn.execute(
-        """INSERT INTO users (username, password_hash, display_name, phone, email, organisation_id)
-           VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
-        (body.username, pw, display_name, body.phone, body.email, org_id),
+        """INSERT INTO users (username, password_hash, display_name, phone, email, organisation_id,
+                              consent_at, consent_version)
+           VALUES (%s, %s, %s, %s, %s, %s, now(), %s) RETURNING id""",
+        (body.username, pw, display_name, body.phone, body.email, org_id, PRIVACY_NOTICE_VERSION),
     ).fetchone()["id"]
     # Role comes only from the validated account_type literal; 'admin' is impossible here.
     conn.execute("INSERT INTO user_roles (user_id, role) VALUES (%s, %s)", (user_id, body.account_type))

@@ -45,13 +45,13 @@ def test_tampered_token_rejected(api):
 
 def test_public_registration_cannot_create_admin(api):
     r = api.client.post("/api/auth/register", json={
-        "account_type": "admin", "username": "sneaky", "password": "password123", "name": "X"})
+        "account_type": "admin", "username": "sneaky", "password": "password123", "consent": True, "name": "X"})
     assert r.status_code == 422
 
 
 def test_seller_registration_creates_seller(api):
     r = api.client.post("/api/auth/register", json={
-        "account_type": "seller", "username": "new.seller", "password": "password123", "name": "New Seller",
+        "account_type": "seller", "username": "new.seller", "password": "password123", "consent": True, "name": "New Seller",
         "phone": "+91-90000-99999", "category": "household", "locality": "Vijayanagar",
         "address_line": "Somewhere", "lat": 12.97, "lng": 77.53})
     assert r.status_code == 201, r.text
@@ -60,7 +60,7 @@ def test_seller_registration_creates_seller(api):
 
 def test_registered_ngo_is_pending_and_blocked(api):
     r = api.client.post("/api/auth/register", json={
-        "account_type": "ngo", "username": "new.ngo", "password": "password123", "organisation_name": "New Org",
+        "account_type": "ngo", "username": "new.ngo", "password": "password123", "consent": True, "organisation_name": "New Org",
         "contact_person": "Someone", "category": "ngo", "operating_area": "West Bengaluru"})
     assert r.status_code == 201, r.text
     user = r.json()["user"]
@@ -80,6 +80,6 @@ def test_demo_login_only_for_demo_accounts(api):
     r = api.client.post("/api/auth/demo-login", json={"username": "tailor"})
     assert r.status_code == 200 and r.json()["user"]["roles"] == ["seller"]
     api.client.post("/api/auth/register", json={
-        "account_type": "maker", "username": "real.user", "password": "password123", "name": "Real",
+        "account_type": "maker", "username": "real.user", "password": "password123", "consent": True, "name": "Real",
         "maker_type": "artist", "locality": "Vijayanagar"})
     assert api.client.post("/api/auth/demo-login", json={"username": "real.user"}).status_code == 404

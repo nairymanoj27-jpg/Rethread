@@ -28,6 +28,14 @@ class _BaseRegistration(BaseModel):
     password: Annotated[str, StringConstraints(min_length=8, max_length=200)]
     phone: Annotated[str, StringConstraints(strip_whitespace=True, max_length=30)] | None = None
     email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
+    consent: bool = Field(default=False, validate_default=True)  # validated even when omitted
+
+    @field_validator("consent")
+    @classmethod
+    def _consent_given(cls, v: bool) -> bool:
+        if not v:
+            raise ValueError("You must agree to the privacy notice to create an account")
+        return v
 
 
 class SellerRegistration(_BaseRegistration):

@@ -7,6 +7,8 @@ conversion in this prototype.
 """
 import psycopg
 
+from .pricing import inr, rate_card
+
 DISCLAIMER = ("Figures are recorded weights only. No carbon or water savings are claimed. "
               "Includes demonstration data.")
 
@@ -25,3 +27,39 @@ def recorded_totals(conn: psycopg.Connection) -> dict:
              (SELECT count(*) FROM products WHERE status = 'published')::int AS published_products"""
     ).fetchone()
     return {**{k: int(v) for k, v in row.items()}, "disclaimer": DISCLAIMER}
+
+
+def impact_report(conn: psycopg.Connection) -> dict:
+    """Public impact page: who took part and what they earned, from hub-confirmed weights only."""
+    stops = conn.execute(
+        """SELECT s.received_g, l.seller_id, sp.category
+           FROM collection_stops s JOIN material_lots l ON l.id = s.lot_id
+           JOIN seller_profiles sp ON sp.user_id = l.seller_id
+           WHERE s.received_g IS NOT NULL"""
+    ).fetchall()
+    by_category: dict[str, dict] = {}
+    for s in stops:
+        # No rupees per category: with one household in a category that would publish a person's income.
+        c = by_category.setdefault(s["category"], {"category": s["category"], "sellers": set(), "received_g": 0})
+        c["sellers"].add(s["seller_id"])
+        c["received_g"] += s["received_g"]
+    categories = sorted(({**c, "sellers": len(c["sellers"])} for c in by_category.values()),
+                        key=lambda c: -c["received_g"])
+    batches = conn.execute(
+        """SELECT count(*)::int AS n, COALESCE(avg(src), 0)::float AS avg_sources FROM (
+             SELECT count(*) AS src FROM collection_stops s JOIN collection_batches b ON b.id = s.batch_id
+             WHERE b.status IN ('received','completed') AND s.status = 'collected' GROUP BY b.id) t"""
+    ).fetchone()
+    totals = recorded_totals(conn)
+    received = totals["received_g"]
+    return {
+        "totals": totals,
+        "suppliers_paid": len({s["seller_id"] for s in stops}),
+        "supplier_income_inr": sum(inr(s["received_g"], "supplier") for s in stops),
+        "partner_income_inr": sum(inr(s["received_g"], "partner") for s in stops),
+        "by_supplier_category": categories,
+        "completed_collections": batches["n"],
+        "avg_sources_per_collection": round(batches["avg_sources"], 1),
+        "usable_share_pct": round(100 * totals["usable_g"] / received) if received else None,
+        "pricing": rate_card(),
+    }

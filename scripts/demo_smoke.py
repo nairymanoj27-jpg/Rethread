@@ -49,6 +49,8 @@ def step(msg: str) -> None:
 
 
 def main() -> None:
+    # Windows consoles default to cp1252, which cannot print the check marks below.
+    sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://localhost:5173")
     ap.add_argument("--reset", action="store_true")

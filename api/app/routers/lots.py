@@ -8,6 +8,7 @@ from ..errors import bad_request, conflict, forbidden, not_found
 from ..schemas import LotCreate
 from ..security import CurrentUser, require_roles
 from ..services.audit import audit, inventory_event
+from ..services.pricing import inr, rate_card
 from ..services.uploads import save_image
 
 router = APIRouter(prefix="/api", tags=["seller"])
@@ -144,6 +145,31 @@ def seller_summary(user: CurrentUser = Depends(seller_only), conn=Depends(get_co
         (user.id,),
     ).fetchall()
     return {**totals, "collected_g": collected, "active_collections": active, "recent_activity": recent}
+
+
+@router.get("/seller/earnings")
+def seller_earnings(user: CurrentUser = Depends(seller_only), conn=Depends(get_conn)):
+    """Payout per collected pickup. Confirmed once the hub records the weight;
+    until then the doorstep weight gives an estimate."""
+    rows = conn.execute(
+        """SELECT b.code AS batch_code, l.code AS lot_code, l.fabric_family, s.actual_g, s.received_g,
+                  s.collected_at, s.received_at
+           FROM collection_stops s JOIN material_lots l ON l.id = s.lot_id
+           JOIN collection_batches b ON b.id = s.batch_id
+           WHERE l.seller_id = %s AND s.status = 'collected' ORDER BY s.collected_at DESC""",
+        (user.id,),
+    ).fetchall()
+    payouts = []
+    for r in rows:
+        confirmed = r["received_g"] is not None
+        payouts.append({**r, "state": "confirmed" if confirmed else "pending",
+                        "amount_inr": inr(r["received_g"] if confirmed else r["actual_g"], "supplier")})
+    return {
+        "confirmed_inr": sum(p["amount_inr"] for p in payouts if p["state"] == "confirmed"),
+        "pending_inr": sum(p["amount_inr"] for p in payouts if p["state"] == "pending"),
+        "payouts": payouts,
+        **rate_card(),
+    }
 
 
 @router.get("/seller/collections")

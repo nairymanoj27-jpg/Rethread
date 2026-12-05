@@ -118,7 +118,7 @@ def demo_source_codes() -> list[str]:
 def register_maker(api: "Api", username: str = "maker.two") -> str:
     """A second maker for cross-ownership tests (the seed has only NGO 2 as maker)."""
     r = api.client.post("/api/auth/register", json={
-        "account_type": "maker", "username": username, "password": "demo1234", "name": "Second Maker",
+        "account_type": "maker", "username": username, "password": "demo1234", "name": "Second Maker", "consent": True,
         "maker_type": "artist", "locality": "Vijayanagar"})
     assert r.status_code == 201, r.text
     api._tokens[username] = r.json()["access_token"]

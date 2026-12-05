@@ -5,7 +5,7 @@ import { ProgressBar, WeightFlow } from "../../components/WeightBar";
 import { RequestJourney, StopsReconciliation } from "../../components/Journey";
 import { api } from "../../lib/api";
 import { useAction, useGet } from "../../lib/query";
-import { dateOnly, dateTime, exactGrams, grams, label } from "../../lib/format";
+import { dateOnly, dateTime, exactGrams, grams, label, rupees } from "../../lib/format";
 
 function ScoreBar({ score }: { score: number }) {
   return (
@@ -70,7 +70,7 @@ export default function RequestDetails() {
   const cancel = useAction(() => api.post(`/api/requests/${code}/cancel`), { success: "Request cancelled and reservations released" });
   if (q.isLoading) return <LoadingState />;
   if (q.error) return <ErrorState error={q.error} />;
-  const { request: r, allocations, batch, products, sufficiency_threshold_g } = q.data;
+  const { request: r, allocations, batch, products, sufficiency_threshold_g, pricing } = q.data;
   const cancellable = ["open", "partially_matched", "reserved", "collection_scheduled"].includes(r.status);
   const matching = ["open", "partially_matched"].includes(r.status);
   const coll = lastResult?.collection;
@@ -113,7 +113,9 @@ export default function RequestDetails() {
             ["Requested", exactGrams(r.required_g)], ["Matched & reserved", exactGrams(r.allocated_g)],
             ["Remaining", exactGrams(Math.max(0, r.required_g - r.allocated_g))],
             ["Sources", allocations.filter((a: any) => a.status !== "released" && a.status !== "expired").length],
+            ["Estimated cost", <span key="cost" className="font-semibold">up to {rupees(pricing.estimated_max_inr)}</span>],
           ]} />
+          <p className="mt-3 text-xs text-charcoal-500">{rupees(pricing.price_inr_per_kg)}/kg. {pricing.note} {rupees(pricing.supplier_inr_per_kg)} of every kg goes to the household or tailor who supplied it. <Link to="/impact" className="underline">See the split</Link></p>
           <p className="mt-4 text-xs text-charcoal-500">The server decides and reserves the allocation inside a database transaction. Reservations hold for 48 hours until a collection is scheduled.</p>
         </Card>
       </div>

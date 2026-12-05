@@ -5,6 +5,8 @@ import { LoadingState } from "./components/ui";
 import { hasRole, homePath, isPendingOrg, useAuth, type Role } from "./lib/auth";
 
 import Landing from "./pages/Landing";
+import Impact from "./pages/Impact";
+import Privacy from "./pages/Privacy";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Pending from "./pages/Pending";
@@ -83,6 +85,8 @@ export default function App() {
       <Route path="/products" element={<PublicLayout><ProductList /></PublicLayout>} />
       <Route path="/products/:code" element={<PublicLayout><ProductDetails /></PublicLayout>} />
       <Route path="/p/:code" element={<PublicLayout><Passport /></PublicLayout>} />
+      <Route path="/impact" element={<PublicLayout><Impact /></PublicLayout>} />
+      <Route path="/privacy" element={<PublicLayout><Privacy /></PublicLayout>} />
 
       <Route path="/pending" element={g(undefined, <Pending />)} />
       <Route path="/history" element={g(undefined, <History />)} />

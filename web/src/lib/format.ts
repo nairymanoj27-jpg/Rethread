@@ -11,6 +11,11 @@ export function exactGrams(g?: number | null): string {
   return `${g.toLocaleString("en-IN")} g`;
 }
 
+export function rupees(n?: number | null): string {
+  if (n === null || n === undefined) return "—";
+  return `₹${n.toLocaleString("en-IN")}`;
+}
+
 export function km(m?: number | null): string {
   if (m === null || m === undefined) return "—";
   return `${(m / 1000).toFixed(1)} km`;

@@ -33,7 +33,7 @@ def test_maker_cannot_view_another_makers_request(api):
 def _pending_org_collector(api) -> str:
     """Register a new NGO (pending approval) and give its member collector permission."""
     r = api.client.post("/api/auth/register", json={
-        "account_type": "ngo", "username": "pending.ngo", "password": "demo1234", "organisation_name": "Pending Org",
+        "account_type": "ngo", "username": "pending.ngo", "password": "demo1234", "consent": True, "organisation_name": "Pending Org",
         "contact_person": "Pending Person", "category": "ngo", "operating_area": "West Bengaluru"})
     assert r.status_code == 201, r.text
     user = r.json()["user"]
