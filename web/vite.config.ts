@@ -8,6 +8,8 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5173,
+    // Allow public tunnels (ngrok) for demos and phone QR scanning.
+    allowedHosts: [".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io"],
     watch: { usePolling: process.env.CHOKIDAR_USEPOLLING === "true" },
     proxy: {
       "/api": { target: process.env.API_PROXY_TARGET ?? "http://localhost:8000", changeOrigin: true },

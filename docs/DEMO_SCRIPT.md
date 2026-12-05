@@ -1,6 +1,6 @@
 # Demo script (about 7 minutes)
 
-**Before you present:** Admin → Demo Controls → type `RESET`. If anyone will scan the QR with a phone, open the app at `http://<laptop-LAN-IP>:5173` (shown in the `web` container log) so the QR URL is reachable from the phone. Have the denim demo product ready as a fallback: Products → "Patchwork Denim Pouch (demo)".
+**Before you present:** Admin → Demo Controls → type `RESET`. If anyone will scan the QR with a phone, either open the app at `http://<laptop-LAN-IP>:5173`, or start a public tunnel with `ngrok http 5173` and open the app at the ngrok URL (one tunnel is enough, because Vite proxies `/api` to the backend). The QR code uses whichever address the app is opened on. Have the denim demo product ready as a fallback: Products → "Patchwork Denim Pouch (demo)".
 
 | # | Log in as | Do | Say |
 |---|---|---|---|
